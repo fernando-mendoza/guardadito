@@ -1,0 +1,33 @@
+node_modules/
+.DS_Store
+*.log
+
+# env
+.env
+.env.*
+!.env.example
+
+# Expo / Metro
+frontend/.expo/
+frontend/.metro-cache/
+frontend/dist/
+frontend/web-build/
+frontend/expo-env.d.ts
+frontend/android/
+frontend/ios/
+*.tsbuildinfo
+
+# Signing material: never commit
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.pem
+*-keypair.json
+id.json
+
+# Anchor build output (contains the program keypair)
+anchor/target/
+anchor/.anchor/
+anchor/test-ledger/

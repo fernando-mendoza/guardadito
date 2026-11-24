@@ -1,0 +1,37 @@
+import { useQueryClient } from "@tanstack/react-query";
+import * as Haptics from "expo-haptics";
+import { useCallback, useState } from "react";
+import { Platform } from "react-native";
+
+import { translateError, type Role } from "@/src/domain/errors";
+
+import { useToast } from "../components/Toast";
+
+// Runs a signed action: busy state, error toast in Spanish, refresh of all queries.
+export function useAction(role: Role) {
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const qc = useQueryClient();
+
+  const run = useCallback(
+    async <T,>(fn: () => Promise<T>, successMessage?: string): Promise<T | undefined> => {
+      setBusy(true);
+      try {
+        const result = await fn();
+        if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        if (successMessage) toast.show(successMessage, "success");
+        qc.invalidateQueries();
+        return result;
+      } catch (e) {
+        if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+        toast.show(translateError(e, role), "error");
+        return undefined;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [qc, role, toast],
+  );
+
+  return { busy, run };
+}

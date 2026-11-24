@@ -1,0 +1,26 @@
+{
+  "name": "guardadito-anchor",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "anchor:build": "anchor build",
+    "test:program": "anchor build && vitest run",
+    "test": "vitest run",
+    "anchor:deploy:devnet": "anchor deploy --provider.cluster devnet"
+  },
+  "devDependencies": {
+    "@noble/curves": "1.9.7",
+    "@noble/hashes": "1.8.0",
+    "@solana/kit": "^8.0.0",
+    "@solana-program/system": "^0.14.0",
+    "@solana-program/token": "^0.16.0",
+    "bs58": "6.0.0",
+    "buffer": "6.0.3",
+    "litesvm": "1.6.2",
+    "typescript": "^5.6.0",
+    "vitest": "^3.2.0"
+  },
+  "packageManager": "pnpm@10.34.1"
+}
