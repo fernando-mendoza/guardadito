@@ -4,18 +4,36 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "base": {
+      "env": {
+        "EXPO_PUBLIC_RPC_URL": "https://api.devnet.solana.com",
+        "EXPO_PUBLIC_WS_URL": "wss://api.devnet.solana.com",
+        "EXPO_PUBLIC_PROGRAM_ID": "8dfQbuBEjtueYsf7EFt89oQAR9HCWut6d5jYurGLPDwj",
+        "EXPO_PUBLIC_USDC_MINT": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+        "EXPO_PUBLIC_APP_URL": "https://guardadito.app"
+      }
+    },
     "development": {
+      "extends": "base",
       "developmentClient": true,
       "distribution": "internal",
-      "android": { "buildType": "apk" }
+      "android": {
+        "buildType": "apk"
+      }
     },
     "preview": {
+      "extends": "base",
       "distribution": "internal",
-      "android": { "buildType": "apk" }
+      "android": {
+        "buildType": "apk"
+      }
     },
     "dapp-store": {
+      "extends": "base",
       "autoIncrement": true,
-      "android": { "buildType": "apk" }
+      "android": {
+        "buildType": "apk"
+      }
     }
   }
 }

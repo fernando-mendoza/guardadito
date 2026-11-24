@@ -1,31 +1,39 @@
-# Deploy the `guardadito` program to Solana devnet
+# Desplegar el programa `guardadito` en devnet
 
-The app reads the program address from `EXPO_PUBLIC_PROGRAM_ID` (frontend `.env`).
-The current build uses `4RocL5MnNzWGMT2e87w3eVLa2CWbd4BxR6h6CUKng265`.
+Program ID: `8dfQbuBEjtueYsf7EFt89oQAR9HCWut6d5jYurGLPDwj`
 
-## Option A — keep the same program ID (recommended)
+La app lee esa dirección de `EXPO_PUBLIC_PROGRAM_ID` (`frontend/.env`).
 
-1. Fund the deployer wallet `6Woeb3fgCEiXqfPUoofQx31rsu5ZHVJ2Jxf6XSFGGQf` with **2 SOL** at https://faucet.solana.com (select *Devnet*).
-2. Ask the agent to run: `anchor deploy --provider.cluster devnet` from `/app/anchor`.
-   No app change is needed: the ID already matches.
+No hace falta instalar Rust, Solana ni Anchor: todo corre en un contenedor
+(`docker/Dockerfile`, Anchor 1.2.2) a través de `./docker/anchor.sh`.
 
-## Option B — deploy from your own machine
+## Llaves (fuera del repo)
+
+| Llave | Dónde vive | Para qué |
+|---|---|---|
+| Programa | `anchor/target/deploy/guardadito-keypair.json` (gitignored) | fija el Program ID |
+| Deployer | `~/.config/guardadito-solana/id.json` | paga el despliegue y es la autoridad de actualización |
+
+Si clonas el repo en otra máquina no tendrás la llave del programa: corre
+`./docker/anchor.sh build` y luego `./docker/anchor.sh keys sync` para generar
+un ID propio, y actualiza `Anchor.toml` (`[programs.devnet]`) y `EXPO_PUBLIC_PROGRAM_ID`.
+
+## Pasos
 
 ```bash
-# Anchor 1.2.x + Solana CLI (Agave) installed
 cd anchor
-anchor keys sync          # writes YOUR program ID into lib.rs and Anchor.toml
-anchor build
-solana config set --url devnet
-anchor deploy --provider.cluster devnet
+./docker/anchor.sh build
+pnpm install && pnpm test                      # 38 tests, sin red
+
+./docker/anchor.sh -- solana address           # dirección del deployer
+# Fondear con ~3 SOL de devnet en https://faucet.solana.com
+./docker/anchor.sh -- solana balance --url devnet
+
+./docker/anchor.sh deploy --provider.cluster devnet
+./docker/anchor.sh -- solana program show 8dfQbuBEjtueYsf7EFt89oQAR9HCWut6d5jYurGLPDwj --url devnet
 ```
 
-Then send the new program ID to the agent so it updates `EXPO_PUBLIC_PROGRAM_ID`
-(and the IDL-derived client in `frontend/src/program/` stays valid: the instruction
-layout does not depend on the ID).
+## Después de desplegar
 
-## After deploying
-
-- Test USDC: https://faucet.circle.com → *Solana Devnet* → paste the guardian wallet address.
-- Test SOL for the guardian wallet: https://faucet.solana.com.
-- Local program tests (no network): `cd anchor && pnpm vitest run` (38 tests).
+- USDC de prueba: https://faucet.circle.com → *Solana Devnet* → dirección de la wallet del guardián.
+- SOL de prueba para el guardián: https://faucet.solana.com.
