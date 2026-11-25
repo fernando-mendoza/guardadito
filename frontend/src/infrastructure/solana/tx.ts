@@ -1,9 +1,10 @@
 import { PublicKey, Transaction, TransactionInstruction } from "@solana/web3.js";
 import { Buffer } from "buffer";
 
-import { UserError } from "@/src/domain/errors";
+import { txProgress } from "@/src/application/txProgress";
 import type { Instruction } from "@/src/program";
 
+import { waitForConfirmation } from "./confirm";
 import { connection } from "./rpc";
 
 export function toWeb3(ix: Instruction): TransactionInstruction {
@@ -27,34 +28,43 @@ function withLogs(e: unknown): Error {
   return new Error(`${err.message ?? String(e)}\n${logs.join("\n")}`);
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-// Polls getSignatureStatuses until 'confirmed' (max 60 s), as in TDD §6.8.
 // The transaction is already on its way when this runs, so a failed status check (rate limit, network
-// blip) is NOT a failed transaction: keep polling. Only the chain can say it failed.
-export async function confirmSignature(signature: string, timeoutMs = 60_000): Promise<void> {
-  const start = Date.now();
-  while (Date.now() - start < timeoutMs) {
-    let st = null;
-    try {
-      st = (await connection().getSignatureStatuses([signature])).value[0];
-    } catch {
-      // unknown, not failed: ask again
-    }
-    if (st?.err) throw new Error(`Transaction failed: ${JSON.stringify(st.err)}`);
-    if (st && (st.confirmationStatus === "confirmed" || st.confirmationStatus === "finalized")) return;
-    await sleep(1_500);
-  }
-  throw new UserError("No pudimos confirmar todavía. Revisa el saldo en unos segundos antes de repetir.");
+// blip) is NOT a failed transaction. The rules live in confirm.ts; this wires them to the connection:
+// polling getSignatureStatuses, plus the websocket notification when the connection is up.
+export async function confirmSignature(signature: string, timeoutMs = 60_000): Promise<"push" | "poll"> {
+  const c = connection();
+  return waitForConfirmation({
+    timeoutMs,
+    sleep,
+    now: () => Date.now(),
+    poll: async () => {
+      const st = (await c.getSignatureStatuses([signature])).value[0];
+      if (!st) return null;
+      return { err: st.err, confirmed: st.confirmationStatus === "confirmed" || st.confirmationStatus === "finalized" };
+    },
+    listen: (onResult) => {
+      const id = c.onSignature(signature, (res) => onResult(res.err), "confirmed");
+      return () => {
+        c.removeSignatureListener(id).catch(() => {});
+      };
+    },
+  });
 }
 
 export async function sendSignedTx(tx: Transaction): Promise<string> {
   let signature: string;
+  const t0 = Date.now();
+  txProgress.set("sending");
   try {
     signature = await connection().sendRawTransaction(tx.serialize(), { preflightCommitment: "confirmed" });
   } catch (e) {
     throw withLogs(e);
   }
-  await confirmSignature(signature);
+  const t1 = Date.now();
+  txProgress.set("confirming");
+  const by = await confirmSignature(signature);
+  if (__DEV__) console.warn(`[tiempo] envío ${t1 - t0} ms, confirmación ${Date.now() - t1} ms (${by === "push" ? "aviso en vivo" : "consulta"})`);
   return signature;
 }

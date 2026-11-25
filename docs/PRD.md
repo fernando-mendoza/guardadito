@@ -243,6 +243,8 @@ Formato: **H#**. Cada criterio de aceptación (CA) es verificable en la demo o e
 
 **H20 — Errores comprensibles.** Ningún error muestra un stack trace ni un código crudo. Cada error del programa (TDD §4.5) tiene un mensaje en español para cada rol.
 
+**H20b — Una firma nunca parece trabada.** Mientras una acción con firma está en curso, el botón muestra en qué paso va: "Esperando tu wallet…" o "Esperando tu huella…", "Enviando…" y "Confirmando…". (Agregado tras la prueba en teléfono: un botón que solo gira parece trabado.)
+
 **H21 — Sin conexión.** Si no hay red, se muestra "Sin conexión. Reintentando…", la app sigue mostrando el último saldo conocido y deshabilita las acciones.
 
 **H22 — Accesibilidad.**

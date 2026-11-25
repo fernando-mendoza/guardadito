@@ -23,7 +23,7 @@ un ID propio, y actualiza `Anchor.toml` (`[programs.devnet]`) y `EXPO_PUBLIC_PRO
 ```bash
 cd anchor
 ./docker/anchor.sh build
-pnpm install && pnpm test                      # 62 tests, sin red
+pnpm install && pnpm test                      # 74 tests, sin red
 
 ./docker/anchor.sh -- solana address           # dirección del deployer
 # Fondear con ~3 SOL de devnet en https://faucet.solana.com

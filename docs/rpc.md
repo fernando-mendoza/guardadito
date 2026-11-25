@@ -2,7 +2,7 @@
 
 Cómo consulta la app a la red y qué pasa cuando el servidor rechaza peticiones. Lo marcado como "medido" se observó con dos teléfonos en la misma red contra el RPC público de devnet (noviembre de 2026).
 
-Código: `frontend/src/infrastructure/solana/rpc.ts`, `rateLimit.ts`, `discovery.ts`, `vaultGateway.ts` y `tx.ts`.
+Código: `frontend/src/infrastructure/solana/rpc.ts`, `rateLimit.ts`, `discovery.ts`, `vaultGateway.ts`, `confirm.ts` y `tx.ts`.
 
 ## El problema (medido)
 
@@ -24,6 +24,7 @@ Un caso importante: un depósito **sí llegó a la cadena**, pero la consulta qu
 4. **Consultas de fondo cada 10 segundos** (historial cada 40), como dice el TDD §6.10. Es sostenible porque cada refresco lee cuentas por dirección; ver la sección siguiente.
 5. **Un reintento por consulta** en TanStack Query, en vez de tres.
 6. **Una consulta de estado que falla no es una transacción que falla** (`confirmSignature`): la app sigue preguntando hasta 60 segundos. Solo la cadena puede decir que una transacción falló. Si el tiempo se acaba, el mensaje pide revisar el saldo antes de repetir.
+7. **Lo urgente no espera un `Retry-After` largo**: tras un `429`, una petición urgente se repite como máximo 1 segundo después (`urgentMaxBackoffMs`). Las de fondo siguen con el tope de 8.
 
 Después del cambio (medido): 2 rechazos en la misma prueba, los dos resueltos por la fila sin que la persona viera un error.
 
@@ -79,6 +80,19 @@ El aviso al protegido depende de que su teléfono consulte la red: llega en unos
 
 Los cuatro avisos de "Pendientes" (aprobar, rechazar, activar, cancelar) usan el mismo mecanismo: `settle` en `frontend/app/guardian/(tabs)/pending.tsx` ajusta la caché de la consulta y guarda el aviso. El del protegido vive en `useRequestOutcomes` (`presentation/hooks/outcomes.ts`) y sus textos en `outcomeMessage` (`domain/request.ts`).
 
+## Confirmar una transacción enviada
+
+Tercer problema (medido): el guardián canceló un contacto y el botón se quedó girando varios segundos. La cancelación ya estaba en la cadena y el aviso en vivo ya había llegado, pero la consulta de confirmación recibió un `429` y la fila esperó 8 segundos antes de repetirla.
+
+Qué hace la app ahora (`confirm.ts`, cableado en `tx.ts`):
+
+- **Dos vías, gana la primera.** Consulta `getSignatureStatuses` y a la vez escucha el aviso en vivo de esa firma (`onSignature`). Si la consulta está atorada en la fila, el aviso en vivo confirma sin esperarla. Si la conexión en vivo está caída, la consulta sola alcanza.
+- **Pregunta seguido al principio**: cada 0.5 segundos los primeros 6 segundos, después cada 1.5.
+- **El fallo solo lo declara la cadena**, por cualquiera de las dos vías. Una consulta que da error cuenta como "todavía no sé".
+- **El botón dice el paso**: "Esperando tu wallet…" o "Esperando tu huella…", después "Enviando…" y "Confirmando…" (`application/txProgress.ts`; lo muestra `BigButton` mientras está en carga).
+
+En desarrollo, cada firma escribe cuánto tardó: `[tiempo] envío 420 ms, confirmación 1300 ms (aviso en vivo)`.
+
 ## Para la demo
 
 El RPC público sigue siendo compartido con todo el mundo. Para grabar el video o presentar, usar un RPC propio de devnet y cambiar `EXPO_PUBLIC_RPC_URL` y `EXPO_PUBLIC_WS_URL`. Esas variables se compilan dentro de la app: cualquier clave que lleve la URL queda a la vista de quien abra el APK.
@@ -94,6 +108,7 @@ En un build de desarrollo, cada 429 escribe una línea en la consola del servido
 ## Pruebas
 
 - `anchor/tests/rateLimit.test.ts` cubre la fila con un reloj manual: espaciado, máximo en vuelo, prioridad, reintentos, `Retry-After`, rendición y fallo de red.
+- `anchor/tests/confirm.test.ts` cubre la confirmación con un reloj manual: consulta, consulta que falla, fallo de la cadena, aviso en vivo que gana a una consulta atorada, sin conexión en vivo, y tiempo agotado.
 - `anchor/tests/discovery.test.ts` cubre la lista de direcciones conocidas, los ids de solicitud a leer y el aviso al protegido.
 
 La lectura por dirección contra la red no tiene prueba automática: se comprobó a mano en devnet que la bóveda, una solicitud y un contacto se leen y decodifican con las direcciones derivadas.

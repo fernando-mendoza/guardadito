@@ -750,6 +750,7 @@ const sigBytes = await signAndSendTransactionMessageWithSigners(message);
 - Después de toda transacción propia: `invalidateQueries`, dos veces (al momento y 2.5 s después).
 - **Lecturas por dirección.** Un refresco no escanea el programa (`getProgramAccounts`): lee las cuentas con `getMultipleAccounts`. El RPC público rechaza los escaneos. Detalle y medición en `docs/rpc.md`.
 - **Resultado inmediato.** Después de una firma, la pantalla muestra el resultado con lo que ya sabe (ajusta la caché de react-query y deja un aviso fijo); no espera a la siguiente consulta.
+- **Confirmación de una firma:** consulta `getSignatureStatuses` y aviso en vivo de la firma a la vez; gana la primera (`docs/rpc.md`). El paso en curso se publica en `application/txProgress.ts` y lo muestra el botón.
 - Todas las peticiones al RPC pasan por una fila con límite de ritmo y reintento ante `429` (`docs/rpc.md`).
 
 ### 6.11 Dominio: formato de dinero

@@ -129,6 +129,17 @@ describe("throttle del RPC", () => {
     expect(h.limited.map((l) => l.waitMs)).toEqual([2_000, 8_000]);
   });
 
+  it("lo urgente no espera un Retry-After largo: alguien está mirando la pantalla", async () => {
+    const h = harness({ urgentMaxBackoffMs: 1_000 });
+    const headers = { get: (n: string) => (n === "retry-after" ? "10" : null) };
+    const answers = [{ status: 429, headers }, { status: 200 }];
+    let calls = 0;
+    const p = h.throttle.request("getSignatureStatuses", async () => answers[calls++]);
+    await h.advance(1_100);
+    expect((await p).status).toBe(200);
+    expect(h.limited.map((l) => l.waitMs)).toEqual([1_000]);
+  });
+
   it("se rinde después del máximo de reintentos y entrega el 429", async () => {
     const h = harness({ maxRetries: 2 });
     let calls = 0;

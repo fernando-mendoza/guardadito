@@ -1,8 +1,9 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
-import React from "react";
+import React, { useSyncExternalStore } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 
+import { stageLabel, txProgress } from "@/src/application/txProgress";
 import { fonts, radius, space, useTheme } from "@/src/theme";
 
 import { AppText } from "./AppText";
@@ -44,6 +45,8 @@ export function BigButton({
   };
   const p = palette[variant];
   const isDisabled = disabled || loading;
+  // While a signature is in progress the loading button says which step it is on.
+  const stage = useSyncExternalStore(txProgress.subscribe, txProgress.get, txProgress.get);
 
   return (
     <Animated.View style={[anim, style]}>
@@ -63,7 +66,14 @@ export function BigButton({
         ]}
       >
         {loading ? (
-          <ActivityIndicator color={p.fg} />
+          <View style={styles.row}>
+            <ActivityIndicator color={p.fg} />
+            {stage ? (
+              <AppText testID={`${testID}-stage`} variant="label" color={p.fg} style={styles.label} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                {stageLabel(stage)}
+              </AppText>
+            ) : null}
+          </View>
         ) : (
           <View style={styles.row}>
             {icon ? <Ionicons name={icon} size={size === "lg" ? 26 : 20} color={p.fg} /> : null}

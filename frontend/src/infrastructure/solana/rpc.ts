@@ -14,6 +14,7 @@ const throttle = createThrottle({
   maxRetries: 4,
   baseBackoffMs: 600,
   maxBackoffMs: 8_000,
+  urgentMaxBackoffMs: 1_000,
   onRateLimited: ({ method, attempt, waitMs }) => {
     if (__DEV__) console.warn(`[rpc] 429 en ${method || "?"} (intento ${attempt}), espero ${waitMs} ms`);
   },

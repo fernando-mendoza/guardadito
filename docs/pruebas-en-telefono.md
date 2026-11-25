@@ -40,13 +40,14 @@ Los montos son menores que los del guion porque el faucet entrega poco USDC.
 | 5 | B paga desde su monedero | Falta | — |
 | 6 | B agrega el contacto "Farmacia"; A lo activa | Hecho | Contacto en espera de 2 min; A lo activó desde Pendientes. Después B le pagó 1 USDC: bóveda en 9 |
 | 7 | B pide más; A aprueba | Hecho | Solicitud de 5 USDC con 3 disponibles ese día. A aprobó: bóveda en 4, el contacto recibió 5. El gasto del día no cambió: lo aprobado no consume el tope |
-| 8 | B agrega al estafador; A lo cancela | Falta | — |
+| 8 | B agrega al estafador; A lo cancela | Hecho | B agregó "Licenciado" (en espera). A lo canceló desde Pendientes 48 segundos después: la cuenta del contacto se cerró y ya no aparece en la lista de B. La bóveda no se movió |
 | 9 | A congela; B ve la pausa | Falta | — |
 | 10 | A descongela; historial en los dos | Falta | El historial sí mostró los eventos de los pasos anteriores en los dos teléfonos |
 
 Reglas del programa confirmadas en la cadena con dinero de devnet:
 
 - Un contacto nuevo no recibe pagos hasta que pasa la espera o el guardián lo activa.
+- El guardián puede cancelar un contacto durante la espera y el contacto deja de existir.
 - El tope diario limita los retiros y los pagos del protegido.
 - Una solicitud aprobada paga por encima del tope y no lo consume.
 - Las dos firmas conviven sobre la misma bóveda: huella en un teléfono, wallet en el otro.
@@ -65,9 +66,10 @@ Cada fila es un fallo visto en teléfono. "Probado" dice si el arreglo se volvi�
 | 6 | "Depositar" no terminaba nunca | El RPC público rechazó peticiones (`429`): dos teléfonos comparten el límite por IP | Fila de peticiones con prioridad para lo que espera una firma | Sí | `rpc.md` |
 | 7 | Un depósito se mostró como fallido y había llegado | La consulta que confirmaba el resultado recibió un `429` | Un error al consultar el estado no es un fallo: la app sigue preguntando | Sí | `rpc.md` |
 | 8 | El botón decía "Deposi" y "tar" en dos líneas | El texto no se ajustaba al ancho | El texto se achica antes de partirse | Sí | `BigButton.tsx` |
-| 9 | Al aprobar, la solicitud siguió en Pendientes cerca de un minuto | Cada refresco escaneaba el programa tres veces (`getProgramAccounts`) y el RPC rechazó los escaneos en cadena | Lecturas por dirección; la tarjeta sale al confirmarse la firma y queda un aviso fijo | **No** | `rpc.md` |
+| 9 | Al aprobar, la solicitud siguió en Pendientes cerca de un minuto | Cada refresco escaneaba el programa tres veces (`getProgramAccounts`) y el RPC rechazó los escaneos en cadena | Lecturas por dirección; la tarjeta sale al confirmarse la firma y queda un aviso fijo | Sí, al cancelar un contacto | `rpc.md` |
 | 10 | La mamá no supo que su solicitud se pagó hasta abrir el Historial | No había aviso | Aviso fijo en su inicio, con "Entendido" | Sí | `rpc.md` |
-| 11 | "Activar ya" en dos líneas | Dos palabras en un botón de medio ancho | El botón dice "Activar" | **No** | `pending.tsx` |
+| 11 | "Activar ya" en dos líneas | Dos palabras en un botón de medio ancho | El botón dice "Activar" | Sí | `pending.tsx` |
+| 12 | Al cancelar un contacto, el botón se quedó girando varios segundos cuando la cancelación ya estaba en la cadena | La consulta de confirmación recibió un `429` y la fila esperó 8 segundos antes de repetirla | La confirmación llega por dos vías y gana la primera (consulta o aviso en vivo); lo urgente espera como máximo 1 segundo tras un `429`; el botón dice en qué paso va | **No** | `rpc.md` |
 
 ## Observado y sin arreglar
 
@@ -76,14 +78,14 @@ Cada fila es un fallo visto en teléfono. "Probado" dice si el arreglo se volvi�
 | Aviso rojo "This app's identity could not be verified" y amarillo "This domain is new" en Phantom | Falta publicar el sitio con `assetlinks.json`. Lista de pasos en `wallet-mwa.md` |
 | Dos toques por firma del guardián ("Connect" y "Confirm") | Misma causa: sin `assetlinks.json` la wallet no acepta el permiso guardado |
 | Phantom muestra el USDC de devnet como "Unknown" al firmar | Es de la wallet en devnet; no depende de la app |
-| La conexión en vivo con el RPC público se cae (`ws error`) | El refresco cada 10 segundos es el camino confiable. En desarrollo el recuadro rojo de ese error ya no sale en pantalla; la línea sigue en la consola del servidor |
+| La conexión en vivo con el RPC público se cae a ratos (`ws error`) | Cuando está arriba sí avisa: los dos teléfonos recibieron el evento de la cancelación del paso 8. El refresco cada 10 segundos cubre las caídas. En desarrollo el recuadro rojo de ese error ya no sale en pantalla; la línea sigue en la consola del servidor |
 | El diálogo de huella del sistema tapa parte de la pantalla | Es el diálogo de Android; esperado |
 | El aviso al protegido solo llega con la app abierta | Una notificación con la app cerrada necesita un módulo nativo y otro APK; fuera del MVP |
 
 ## Falta probar
 
-1. Los arreglos 9 y 11 en teléfono (el 10 ya se comprobó: el aviso apareció en el inicio de la mamá con el texto y el monto correctos).
-2. Pasos 5, 8, 9 y 10 del guion.
+1. El arreglo 12 en teléfono: que el botón diga el paso y no se quede girando.
+2. Pasos 5, 9 y 10 del guion.
 3. Firma del guardián con Solflare y con la wallet de un Seeker.
 4. El caso con `assetlinks.json` publicado: sin avisos y un toque por firma.
 5. El monedero con Pollar.
@@ -107,5 +109,6 @@ Cada fila es un fallo visto en teléfono. "Probado" dice si el arreglo se volvi�
 | `[mwa] …` | Paso de la sesión con la wallet que falló | `infrastructure/signers/mwa.ts` |
 | `[rpc] 429 en <método> (intento N), espero X ms` | El RPC rechazó una petición y la fila la reintenta | `infrastructure/solana/rpc.ts` |
 | `[live] <eventos>` | Llegó un cambio de la bóveda por la conexión en vivo | `infrastructure/solana/vaultGateway.ts` |
+| `[tiempo] envío X ms, confirmación Y ms (aviso en vivo o consulta)` | Cuánto tardó cada parte de una firma y qué vía la confirmó | `infrastructure/solana/tx.ts` |
 
 Nada de esto se escribe en un build que no sea de desarrollo.

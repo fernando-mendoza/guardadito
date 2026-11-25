@@ -12,6 +12,9 @@ export type ThrottleOptions = {
   maxRetries: number;
   baseBackoffMs: number;
   maxBackoffMs: number;
+  // Cap for urgent requests. A person is looking at a spinner: obeying a long Retry-After there
+  // froze the confirmation for 8 seconds. Defaults to maxBackoffMs.
+  urgentMaxBackoffMs?: number;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
   onRateLimited?: (info: { method: string; attempt: number; waitMs: number }) => void;
@@ -79,10 +82,10 @@ export function createThrottle(opts: ThrottleOptions) {
       pump();
     });
 
-  const backoff = (res: ResponseLike, attempt: number): number => {
+  const backoff = (res: ResponseLike, attempt: number, urgent: boolean): number => {
     const retryAfter = Number(res.headers?.get("retry-after"));
     const ms = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : opts.baseBackoffMs * 2 ** attempt;
-    return Math.min(ms, opts.maxBackoffMs);
+    return Math.min(ms, urgent ? opts.urgentMaxBackoffMs ?? opts.maxBackoffMs : opts.maxBackoffMs);
   };
 
   // Runs `send` through the queue; retries while the answer is 429. The last answer is returned as is.
@@ -91,7 +94,7 @@ export function createThrottle(opts: ThrottleOptions) {
     for (let attempt = 0; ; attempt += 1) {
       const res = await schedule(urgent, send);
       if (res.status !== 429 || attempt >= opts.maxRetries) return res;
-      const waitMs = backoff(res, attempt);
+      const waitMs = backoff(res, attempt, urgent);
       opts.onRateLimited?.({ method, attempt: attempt + 1, waitMs });
       await sleep(waitMs);
     }
