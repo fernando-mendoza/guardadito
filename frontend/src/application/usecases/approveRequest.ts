@@ -13,7 +13,7 @@ export async function approveRequest(deps: GuardianDeps, input: { vault: VaultSt
   if (req.amount > v.balance) fail(6008, "guardian");
   let contactExists = false;
   if (req.destination !== v.monedero) {
-    const contact = (await deps.reader.contacts(v.address)).find((c) => c.address === req.destination);
+    const contact = await deps.reader.contact(v.address, req.destination);
     if (!contact || !contactState(contact.activeAt, now).active) fail(6004, "guardian");
     contactExists = true;
   }

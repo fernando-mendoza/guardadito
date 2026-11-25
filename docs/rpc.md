@@ -2,7 +2,7 @@
 
 Cómo consulta la app a la red y qué pasa cuando el servidor rechaza peticiones. Lo marcado como "medido" se observó con dos teléfonos en la misma red contra el RPC público de devnet (noviembre de 2026).
 
-Código: `frontend/src/infrastructure/solana/rpc.ts`, `rateLimit.ts` y `tx.ts`.
+Código: `frontend/src/infrastructure/solana/rpc.ts`, `rateLimit.ts`, `discovery.ts`, `vaultGateway.ts` y `tx.ts`.
 
 ## El problema (medido)
 
@@ -21,11 +21,45 @@ Un caso importante: un depósito **sí llegó a la cadena**, pero la consulta qu
 1. **Una sola fila para todas las peticiones** (`rateLimit.ts`): como máximo 3 en vuelo y 4 inicios por segundo. Un refresco de todas las consultas se vuelve una fila corta en vez de una ráfaga.
 2. **Lo urgente pasa primero**: `sendTransaction`, `simulateTransaction`, `getLatestBlockhash` y `getSignatureStatuses` se adelantan a las consultas de fondo.
 3. **Un 429 se reintenta en silencio**, hasta 4 veces, respetando `Retry-After` con un tope de 8 segundos. El reintento propio de `@solana/web3.js` está apagado para no sumar tráfico.
-4. **Consultas de fondo cada 20 segundos** (historial cada 40). El TDD §6.10 dice 10; la conexión en vivo (`useVaultLive`) ya refresca en cada cambio, así que el sondeo es solo respaldo.
+4. **Consultas de fondo cada 10 segundos** (historial cada 40), como dice el TDD §6.10. Es sostenible porque cada refresco lee cuentas por dirección; ver la sección siguiente.
 5. **Un reintento por consulta** en TanStack Query, en vez de tres.
 6. **Una consulta de estado que falla no es una transacción que falla** (`confirmSignature`): la app sigue preguntando hasta 60 segundos. Solo la cadena puede decir que una transacción falló. Si el tiempo se acaba, el mensaje pide revisar el saldo antes de repetir.
 
 Después del cambio (medido): 2 rechazos en la misma prueba, los dos resueltos por la fila sin que la persona viera un error.
+
+## Leer por dirección, no escanear el programa
+
+Segundo problema (medido): con la fila puesta, casi todos los rechazos eran de `getProgramAccounts`, la consulta que escanea todas las cuentas del programa. El RPC público la limita más que a las demás. La app la usaba tres veces en cada refresco (bóveda, contactos, solicitudes) y cada rechazo esperaba 8 segundos antes de reintentar, hasta cuatro veces.
+
+El efecto visible: el guardián aprobó una solicitud, la transacción quedó en la cadena en segundos, y su pantalla siguió mostrando la solicitud como pendiente cerca de un minuto. Antes de abrir la wallet la app también esperaba una de esas consultas.
+
+Qué hace la app ahora (`discovery.ts` y `vaultGateway.ts`):
+
+| Dato | Cómo se lee | Cuándo se escanea |
+|---|---|---|
+| Bóveda | `getMultipleAccounts` con la dirección conocida | La primera vez y cada 60 segundos |
+| Solicitudes | `getMultipleAccounts`: la bóveda más las solicitudes derivadas de `(bóveda, id)` | Nunca. El contador de la bóveda dice cuántas hay y las cuentas no se cierran |
+| Contactos | `getMultipleAccounts` con las direcciones conocidas | La primera vez y cada 30 segundos |
+| Un contacto concreto | `getAccountInfo` de su dirección derivada | Nunca |
+
+La app aprende direcciones nuevas sin escanear:
+
+- Al crear una bóveda o agregar un contacto, el caso de uso avisa al lector (`noteVault`, `noteContact`).
+- Cuando el otro teléfono agrega un contacto, la dirección viene en el evento `ContactAdded` de la conexión en vivo.
+- Un contacto cancelado es una cuenta cerrada: vuelve vacía y sale de la lista.
+- Deslizar para refrescar en "Pendientes" fuerza un escaneo (`rescan`).
+
+La conexión en vivo es una sola por bóveda para toda la app y solo atiende eventos de esa bóveda. En el RPC público se cae seguido (`ws error` en la consola), así que el sondeo de 10 segundos es el camino confiable y la conexión en vivo es una mejora cuando funciona. Cada evento recibido escribe `[live] …` en la consola de desarrollo.
+
+## La pantalla no espera a la red
+
+Después de una firma, la app muestra el resultado con lo que ya sabe:
+
+- **Guardián, "Pendientes"**: la tarjeta desaparece al confirmarse la transacción y queda un aviso verde fijo con lo que hizo ("Aprobaste 5.00 USDC para Farmacia. El dinero ya salió de la bóveda."). El aviso se quita al salir de la pestaña.
+- **Protegido, inicio**: cuando el guardián responde una solicitud aparece un aviso fijo ("Tu hijo/a aprobó tu solicitud. Ya se le pagaron $5.00 a Farmacia.") con el botón "Entendido". Lo ya visto se recuerda en el teléfono; solo se avisan respuestas de las últimas 24 horas.
+- Tras cada acción propia la app refresca dos veces, al momento y 2.5 segundos después: el RPC son varios servidores y el primero en responder puede no tener todavía la transacción.
+
+El aviso al protegido depende de que su teléfono consulte la red: llega en unos 10 segundos con la app abierta. No hay notificaciones con la app cerrada.
 
 ## Para la demo
 
@@ -41,4 +75,7 @@ En un build de desarrollo, cada 429 escribe una línea en la consola del servido
 
 ## Pruebas
 
-`anchor/tests/rateLimit.test.ts` cubre la fila con un reloj manual: espaciado, máximo en vuelo, prioridad, reintentos, `Retry-After`, rendición y fallo de red.
+- `anchor/tests/rateLimit.test.ts` cubre la fila con un reloj manual: espaciado, máximo en vuelo, prioridad, reintentos, `Retry-After`, rendición y fallo de red.
+- `anchor/tests/discovery.test.ts` cubre la lista de direcciones conocidas, los ids de solicitud a leer y el aviso al protegido.
+
+La lectura por dirección contra la red no tiene prueba automática: se comprobó a mano en devnet que la bóveda, una solicitud y un contacto se leen y decodifican con las direcciones derivadas.

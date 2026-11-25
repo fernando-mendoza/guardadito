@@ -11,5 +11,7 @@ export async function addContact(deps: ProtegidoDeps, input: { vault: VaultState
     address: input.address.trim(),
     label: input.label.trim(),
   });
-  return sendTranslated("protegido", () => deps.signer.send([ix]));
+  const signature = await sendTranslated("protegido", () => deps.signer.send([ix]));
+  deps.reader.noteContact(input.vault.address, input.address.trim());
+  return signature;
 }

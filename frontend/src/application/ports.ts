@@ -47,12 +47,18 @@ export interface VaultReader {
   findByProtegido(protegido: Address): Promise<VaultState | null>;
   get(vault: Address): Promise<VaultState | null>;
   contacts(vault: Address): Promise<ContactState[]>;
+  contact(vault: Address, address: Address): Promise<ContactState | null>;
   requests(vault: Address): Promise<RequestState[]>;
   history(vault: Address): Promise<VaultEvent[]>;
   solBalance(a: Address): Promise<bigint>;
   tokenBalance(owner: Address, mint: Address): Promise<bigint>;
   accountExists(a: Address): Promise<boolean>;
   subscribe(vault: Address, onChange: () => void): () => void;
+  // The reader lists vaults and contacts from addresses it already knows. These tell it about an
+  // account the app just created, or force it to look for new ones.
+  noteVault(guardian: Address, vault: Address): void;
+  noteContact(vault: Address, address: Address): void;
+  rescan(): void;
 }
 
 export interface GuardianSigner {

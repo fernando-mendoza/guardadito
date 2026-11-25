@@ -23,4 +23,6 @@ Bóveda familiar con reglas en Solana (devnet). Fuente de verdad del producto: `
 - Antes de tocar la firma del guardián, leer `docs/wallet-mwa.md`: la wallet rechaza peticiones según la identidad de la app, y el blockhash se pide dentro de la sesión
 - Un error en el teléfono se diagnostica con las líneas `[tx:…]` y `[mwa]` del servidor de desarrollo, no con el mensaje de la pantalla
 - Después de enviar una transacción, un error al consultar su estado no significa que falló: verificar en la cadena antes de repetir (`docs/rpc.md`)
+- No agregar lecturas con `getProgramAccounts` al refresco: el RPC público las rechaza. Leer por dirección (`docs/rpc.md`)
+- Después de una firma, la pantalla muestra el resultado con lo que ya sabe; no espera a la siguiente consulta
 - El repo se hará público: nada de datos personales ni de infraestructura privada en código, docs o commits

@@ -37,5 +37,6 @@ export async function createVault(
   await sendTranslated("guardian", () => deps.signer.send([ix]));
   const created = await deps.reader.get(vaultAddr);
   if (!created) throw new UserError("La bóveda se creó pero aún no aparece. Actualiza en unos segundos.");
+  deps.reader.noteVault(guardian, vaultAddr);
   return { vault: created, existed: false };
 }

@@ -21,6 +21,9 @@ export function useAction(role: Role) {
         if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         if (successMessage) toast.show(successMessage, "success");
         qc.invalidateQueries();
+        // The RPC is several servers: the one that answers the first refresh may not have the
+        // transaction yet. Ask once more a moment later.
+        setTimeout(() => qc.invalidateQueries(), 2_500);
         return result;
       } catch (e) {
         if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});

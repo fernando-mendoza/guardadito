@@ -9,14 +9,17 @@ import { remainingToday } from "@/src/domain/dailyBudget";
 import { LOW_FEE_MESSAGE } from "@/src/domain/errors";
 import { isFrozen } from "@/src/domain/freeze";
 import { formatUsd } from "@/src/domain/money";
+import { outcomeMessage } from "@/src/domain/request";
 import { AppText } from "@/src/presentation/components/AppText";
 import { Banner } from "@/src/presentation/components/Banner";
 import { BigButton } from "@/src/presentation/components/BigButton";
 import { Card, ListRow, Loading } from "@/src/presentation/components/Card";
+import { Notice } from "@/src/presentation/components/Notice";
 import { Screen } from "@/src/presentation/components/Screen";
 import { HeaderIcon, ScreenHeader } from "@/src/presentation/components/ScreenHeader";
 import { formatDateTime } from "@/src/presentation/format";
-import { useNow, useSol, useToken } from "@/src/presentation/hooks/queries";
+import { useRequestOutcomes } from "@/src/presentation/hooks/outcomes";
+import { useContacts, useNow, useSol, useToken } from "@/src/presentation/hooks/queries";
 import { useProtegidoVault } from "@/src/presentation/hooks/roles";
 import { radius, space, useTheme } from "@/src/theme";
 
@@ -29,6 +32,8 @@ export default function ProtegidoHome() {
   const now = useNow(10_000);
   const monederoQ = useToken(vault?.monedero);
   const solQ = useSol(vault?.protegido);
+  const contacts = useContacts(vault?.address).data ?? [];
+  const { outcomes, dismiss } = useRequestOutcomes(vault?.address);
 
   if (monedero.mode === "pollar" && !monedero.isAuthenticated) return <Redirect href="/protegido/login" />;
   if (key.isLoading) return <Loading testID="protegido-loading" />;
@@ -78,6 +83,20 @@ export default function ProtegidoHome() {
         />
       ) : null}
       {lowSol ? <Banner kind="warning" testID="low-fee-banner" text={LOW_FEE_MESSAGE.protegido} /> : null}
+      {outcomes.map((o) => {
+        const label = o.destination === vault.monedero ? null : contacts.find((c) => c.address === o.destination)?.label ?? "tu contacto";
+        const msg = outcomeMessage(o.status, formatUsd(o.amount), label);
+        return (
+          <Notice
+            key={o.id.toString()}
+            testID={`request-outcome-${o.id}`}
+            kind={o.status === "approved" ? "success" : "neutral"}
+            title={msg.title}
+            text={msg.text}
+            onAction={() => dismiss(o.id)}
+          />
+        );
+      })}
 
       <View testID="balance-hero" style={[styles.hero, { backgroundColor: colors.brandPrimary }]}>
         <View style={styles.heroRow}>

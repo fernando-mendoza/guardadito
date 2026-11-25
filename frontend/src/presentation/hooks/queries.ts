@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { GuardianDeps, ProtegidoDeps } from "@/src/application/ports";
 import { isNetworkError } from "@/src/domain/errors";
@@ -11,9 +11,10 @@ import { createGuardianSigner } from "@/src/infrastructure/signers/mwaGuardianSi
 
 import { useSession } from "./session";
 
-// The TDD (§6.10) says 10 s. On the public devnet RPC two phones polling every 10 s hit the rate
-// limit, and the websocket in useVaultLive already refreshes on every change, so polling is the fallback.
-const POLL = 20_000;
+// 10 s, as in the TDD (§6.10). It is affordable because a refresh reads accounts by address
+// (docs/rpc.md); the websocket in useVaultLive is a bonus that drops often on the public RPC.
+const POLL = 10_000;
+// The history costs one call per transaction it has not seen yet: slower.
 const HISTORY_POLL = 40_000;
 
 export function useNow(intervalMs = 1_000): bigint {
@@ -76,19 +77,38 @@ export function useToken(owner: string | null | undefined, mint = config.usdcMin
   });
 }
 
-// Websocket on top of polling: any change in the vault/program refreshes all queries.
+// Websocket on top of polling: a change in the vault refreshes all queries.
+// One subscription per vault for the whole app, however many screens ask for it.
+const liveSubs = new Map<string, { users: number; stop: () => void }>();
+
 export function useVaultLive(vault: string | null | undefined) {
   const qc = useQueryClient();
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (!vault) return;
-    const unsub = vaultReader.subscribe(vault, () => {
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => qc.invalidateQueries(), 800);
-    });
+    let sub = liveSubs.get(vault);
+    if (!sub) {
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      const unsub = vaultReader.subscribe(vault, () => {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => qc.invalidateQueries(), 800);
+      });
+      sub = {
+        users: 0,
+        stop: () => {
+          unsub();
+          if (timer) clearTimeout(timer);
+        },
+      };
+      liveSubs.set(vault, sub);
+    }
+    const mine = sub;
+    mine.users += 1;
     return () => {
-      unsub();
-      if (timer.current) clearTimeout(timer.current);
+      mine.users -= 1;
+      if (mine.users === 0) {
+        mine.stop();
+        liveSubs.delete(vault);
+      }
     };
   }, [vault, qc]);
 }
