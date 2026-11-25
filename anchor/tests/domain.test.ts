@@ -104,6 +104,9 @@ describe("errors", () => {
     expect(translateError(new Error("Transaction simulation failed: Blockhash not found"), "guardian")).toBe(
       "Tardó demasiado. Intenta de nuevo.",
     );
+    expect(translateError(new Error('429 Too Many Requests: {"jsonrpc":"2.0","error":{"code":429}}'), "guardian")).toBe(
+      "La red está ocupada. Espera unos segundos e intenta de nuevo.",
+    );
     expect(describeError({ name: "WalletError", code: -1, message: "authorization request failed" })).toBe(
       "WalletError · code=-1 · authorization request failed",
     );

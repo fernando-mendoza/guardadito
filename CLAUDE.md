@@ -1,6 +1,6 @@
 # Guardadito
 
-Bóveda familiar con reglas en Solana (devnet). Fuente de verdad del producto: `docs/PRD.md` y `docs/TDD.md`. Firma con la wallet y su diagnóstico: `docs/wallet-mwa.md`.
+Bóveda familiar con reglas en Solana (devnet). Fuente de verdad del producto: `docs/PRD.md` y `docs/TDD.md`. Firma con la wallet y su diagnóstico: `docs/wallet-mwa.md`. Límites del RPC y la fila de peticiones: `docs/rpc.md`.
 
 ## Estructura
 
@@ -22,4 +22,5 @@ Bóveda familiar con reglas en Solana (devnet). Fuente de verdad del producto: `
 - Expo Go no sirve (MWA es nativo): probar con el APK de desarrollo
 - Antes de tocar la firma del guardián, leer `docs/wallet-mwa.md`: la wallet rechaza peticiones según la identidad de la app, y el blockhash se pide dentro de la sesión
 - Un error en el teléfono se diagnostica con las líneas `[tx:…]` y `[mwa]` del servidor de desarrollo, no con el mensaje de la pantalla
+- Después de enviar una transacción, un error al consultar su estado no significa que falló: verificar en la cadena antes de repetir (`docs/rpc.md`)
 - El repo se hará público: nada de datos personales ni de infraestructura privada en código, docs o commits

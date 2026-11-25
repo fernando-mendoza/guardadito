@@ -10,7 +10,7 @@ Bóveda familiar con reglas, sobre Solana. Un hijo o hija (el **guardián**) pro
 |---|---|
 | `anchor/` | Programa `guardadito` (Anchor, Rust) y sus tests (LiteSVM + vitest) |
 | `frontend/` | App Android (Expo + expo-router, TypeScript) |
-| `docs/` | `PRD.md` (producto), `TDD.md` (diseño técnico) y `wallet-mwa.md` (firma con la wallet) |
+| `docs/` | `PRD.md` (producto), `TDD.md` (diseño técnico), `wallet-mwa.md` (firma con la wallet) y `rpc.md` (límites del RPC) |
 
 ## Requisitos
 

@@ -11,7 +11,10 @@ import { createGuardianSigner } from "@/src/infrastructure/signers/mwaGuardianSi
 
 import { useSession } from "./session";
 
-const POLL = 10_000; // TDD §6.10
+// The TDD (§6.10) says 10 s. On the public devnet RPC two phones polling every 10 s hit the rate
+// limit, and the websocket in useVaultLive already refreshes on every change, so polling is the fallback.
+const POLL = 20_000;
+const HISTORY_POLL = 40_000;
 
 export function useNow(intervalMs = 1_000): bigint {
   const [now, setNow] = useState(systemClock.now());
@@ -57,7 +60,7 @@ export function useRequests(vault: string | null | undefined) {
 }
 
 export function useHistory(vault: string | null | undefined) {
-  return useQuery({ queryKey: ["history", vault], queryFn: () => vaultReader.history(vault!), enabled: !!vault, refetchInterval: 15_000 });
+  return useQuery({ queryKey: ["history", vault], queryFn: () => vaultReader.history(vault!), enabled: !!vault, refetchInterval: HISTORY_POLL });
 }
 
 export function useSol(address: string | null | undefined) {

@@ -4,4 +4,6 @@
 // handlers; inside components useQueryClient() returns this same instance.
 import { QueryClient } from "@tanstack/react-query";
 
-export const queryClient = new QueryClient();
+// One retry is enough: the RPC layer already retries a rate-limited request with backoff,
+// and the default of three retries multiplies the traffic exactly when the server is refusing it.
+export const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });

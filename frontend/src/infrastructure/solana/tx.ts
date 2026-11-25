@@ -1,6 +1,7 @@
 import { PublicKey, Transaction, TransactionInstruction } from "@solana/web3.js";
 import { Buffer } from "buffer";
 
+import { UserError } from "@/src/domain/errors";
 import type { Instruction } from "@/src/program";
 
 import { connection } from "./rpc";
@@ -29,16 +30,22 @@ function withLogs(e: unknown): Error {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // Polls getSignatureStatuses until 'confirmed' (max 60 s), as in TDD §6.8.
+// The transaction is already on its way when this runs, so a failed status check (rate limit, network
+// blip) is NOT a failed transaction: keep polling. Only the chain can say it failed.
 export async function confirmSignature(signature: string, timeoutMs = 60_000): Promise<void> {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
-    const { value } = await connection().getSignatureStatuses([signature]);
-    const st = value[0];
+    let st = null;
+    try {
+      st = (await connection().getSignatureStatuses([signature])).value[0];
+    } catch {
+      // unknown, not failed: ask again
+    }
     if (st?.err) throw new Error(`Transaction failed: ${JSON.stringify(st.err)}`);
     if (st && (st.confirmationStatus === "confirmed" || st.confirmationStatus === "finalized")) return;
-    await sleep(1_200);
+    await sleep(1_500);
   }
-  throw new Error("Transaction timed out (block height exceeded)");
+  throw new UserError("No pudimos confirmar todavía. Revisa el saldo en unos segundos antes de repetir.");
 }
 
 export async function sendSignedTx(tx: Transaction): Promise<string> {

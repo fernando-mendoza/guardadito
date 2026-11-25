@@ -71,7 +71,10 @@ export function BigButton({
               variant={size === "lg" ? "subtitle" : "label"}
               color={p.fg}
               style={[styles.label, size === "lg" && { fontFamily: fonts.bold }]}
-              numberOfLines={2}
+              // A one-word label never wraps: Android would split it mid-word ("Deposi/tar").
+              numberOfLines={label.includes(" ") ? 2 : 1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
             >
               {label}
             </AppText>

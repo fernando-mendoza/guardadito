@@ -76,6 +76,7 @@ export function translateError(e: unknown, role: Role): string {
   if (/ERROR_WALLET_NOT_FOUND|no wallet|Found no installed wallet/i.test(text)) {
     return "No encontramos una wallet compatible en este teléfono.";
   }
+  if (/\b429\b|too many requests/i.test(text)) return "La red está ocupada. Espera unos segundos e intenta de nuevo.";
   if (isNetworkError(e)) return "Sin conexión. Intenta de nuevo.";
   if (/blockhash not found|block height exceeded|expired/i.test(text)) return "Tardó demasiado. Intenta de nuevo.";
   return GENERIC_ERROR;
