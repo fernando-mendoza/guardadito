@@ -66,7 +66,7 @@ Cada fila es un fallo visto en teléfono. "Probado" dice si el arreglo se volvi�
 | 7 | Un depósito se mostró como fallido y había llegado | La consulta que confirmaba el resultado recibió un `429` | Un error al consultar el estado no es un fallo: la app sigue preguntando | Sí | `rpc.md` |
 | 8 | El botón decía "Deposi" y "tar" en dos líneas | El texto no se ajustaba al ancho | El texto se achica antes de partirse | Sí | `BigButton.tsx` |
 | 9 | Al aprobar, la solicitud siguió en Pendientes cerca de un minuto | Cada refresco escaneaba el programa tres veces (`getProgramAccounts`) y el RPC rechazó los escaneos en cadena | Lecturas por dirección; la tarjeta sale al confirmarse la firma y queda un aviso fijo | **No** | `rpc.md` |
-| 10 | La mamá no supo que su solicitud se pagó hasta abrir el Historial | No había aviso | Aviso fijo en su inicio, con "Entendido" | **No** | `rpc.md` |
+| 10 | La mamá no supo que su solicitud se pagó hasta abrir el Historial | No había aviso | Aviso fijo en su inicio, con "Entendido" | Sí | `rpc.md` |
 | 11 | "Activar ya" en dos líneas | Dos palabras en un botón de medio ancho | El botón dice "Activar" | **No** | `pending.tsx` |
 
 ## Observado y sin arreglar
@@ -76,13 +76,13 @@ Cada fila es un fallo visto en teléfono. "Probado" dice si el arreglo se volvi�
 | Aviso rojo "This app's identity could not be verified" y amarillo "This domain is new" en Phantom | Falta publicar el sitio con `assetlinks.json`. Lista de pasos en `wallet-mwa.md` |
 | Dos toques por firma del guardián ("Connect" y "Confirm") | Misma causa: sin `assetlinks.json` la wallet no acepta el permiso guardado |
 | Phantom muestra el USDC de devnet como "Unknown" al firmar | Es de la wallet en devnet; no depende de la app |
-| La conexión en vivo con el RPC público se cae (`ws error`) | El refresco cada 10 segundos es el camino confiable |
+| La conexión en vivo con el RPC público se cae (`ws error`) | El refresco cada 10 segundos es el camino confiable. En desarrollo el recuadro rojo de ese error ya no sale en pantalla; la línea sigue en la consola del servidor |
 | El diálogo de huella del sistema tapa parte de la pantalla | Es el diálogo de Android; esperado |
 | El aviso al protegido solo llega con la app abierta | Una notificación con la app cerrada necesita un módulo nativo y otro APK; fuera del MVP |
 
 ## Falta probar
 
-1. Los arreglos 9, 10 y 11 en teléfono.
+1. Los arreglos 9 y 11 en teléfono (el 10 ya se comprobó: el aviso apareció en el inicio de la mamá con el texto y el monto correctos).
 2. Pasos 5, 8, 9 y 10 del guion.
 3. Firma del guardián con Solflare y con la wallet de un Seeker.
 4. El caso con `assetlinks.json` publicado: sin avisos y un toque por firma.

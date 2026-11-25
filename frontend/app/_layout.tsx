@@ -5,7 +5,7 @@ import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { AppState, Platform, StyleSheet, View } from "react-native";
+import { AppState, LogBox, Platform, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -15,6 +15,11 @@ import { ToastProvider } from "@/src/presentation/components/Toast";
 import { useSession } from "@/src/presentation/hooks/session";
 import { queryClient } from "@/src/query-client";
 import { colors, fonts } from "@/src/theme";
+
+// The RPC websocket drops often on the public endpoint and @solana/web3.js reports each drop with
+// console.error. Polling covers it (docs/rpc.md), so keep the red box off the screen in development.
+// The line still reaches the dev server console.
+LogBox.ignoreLogs(["ws error"]);
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
