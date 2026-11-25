@@ -8,6 +8,7 @@ const raw = {
   usdcMint: process.env.EXPO_PUBLIC_USDC_MINT,
   appUrl: process.env.EXPO_PUBLIC_APP_URL,
   pollarApiKey: process.env.EXPO_PUBLIC_POLLAR_API_KEY,
+  mwaReauth: process.env.EXPO_PUBLIC_MWA_REAUTH,
 };
 
 const requiredKeys = ["rpcUrl", "wsUrl", "programId", "usdcMint", "appUrl"] as const;
@@ -21,6 +22,8 @@ export const config = {
   appUrl: raw.appUrl ?? "",
   // Optional: without it the app uses plan B (monedero = llave del dispositivo).
   pollarApiKey: raw.pollarApiKey && raw.pollarApiKey.startsWith("pub_") ? raw.pollarApiKey : null,
+  // Optional: "1" only once appUrl serves /.well-known/assetlinks.json for this app (see mwa.ts).
+  mwaReauth: raw.mwaReauth === "1",
   error: missing.length ? `Faltan variables: ${missing.map((k) => k).join(", ")}` : null,
 };
 

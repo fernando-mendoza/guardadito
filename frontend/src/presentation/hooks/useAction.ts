@@ -3,7 +3,7 @@ import * as Haptics from "expo-haptics";
 import { useCallback, useState } from "react";
 import { Platform } from "react-native";
 
-import { translateError, type Role } from "@/src/domain/errors";
+import { describeError, translateError, UserError, type Role } from "@/src/domain/errors";
 
 import { useToast } from "../components/Toast";
 
@@ -24,6 +24,7 @@ export function useAction(role: Role) {
         return result;
       } catch (e) {
         if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+        if (__DEV__ && !(e instanceof UserError)) console.warn(`[action:${role}] ${describeError(e)}`);
         toast.show(translateError(e, role), "error");
         return undefined;
       } finally {

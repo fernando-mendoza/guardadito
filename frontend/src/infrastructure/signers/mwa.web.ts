@@ -9,7 +9,7 @@ export async function mwaAuthorize(): Promise<string> {
   throw new Error("ERROR_WALLET_NOT_FOUND");
 }
 
-export async function mwaSignAndSend(_tx: Transaction): Promise<string> {
+export async function mwaSign(_build: () => Promise<Transaction>, _expected: string): Promise<Transaction> {
   throw new Error("ERROR_WALLET_NOT_FOUND");
 }
 

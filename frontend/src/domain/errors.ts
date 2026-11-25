@@ -62,7 +62,11 @@ export function translateError(e: unknown, role: Role): string {
   const text = e instanceof Error ? `${e.message}` : String(e ?? "");
   const code = extractProgramErrorCode(text);
   if (code !== null && code >= 6000) return messageForCode(code, role);
-  if (/cancel|declined|rejected by user|user rejected|ERROR_AUTHORIZATION_FAILED|not authorized/i.test(text)) {
+  // Before the "cancel" check below: a session that died is not the user cancelling.
+  if (/CancellationException|ERROR_SESSION_CLOSED|ERROR_SESSION_TIMEOUT/i.test(text)) {
+    return "La wallet se cerró antes de firmar. Intenta de nuevo.";
+  }
+  if (/cancel|declined|rejected by user|user rejected|ERROR_AUTHORIZATION_FAILED|not authorized|authorization request (failed|declined)|request declined/i.test(text)) {
     return role === "guardian" ? "Cancelaste la firma." : "No confirmaste con tu huella. Intenta de nuevo.";
   }
   if (/insufficient lamports|no record of a prior credit|prior credit|insufficient funds for (fee|rent)|InsufficientFundsForRent/i.test(text)) {
@@ -75,4 +79,14 @@ export function translateError(e: unknown, role: Role): string {
   if (isNetworkError(e)) return "Sin conexión. Intenta de nuevo.";
   if (/blockhash not found|block height exceeded|expired/i.test(text)) return "Tardó demasiado. Intenta de nuevo.";
   return GENERIC_ERROR;
+}
+
+// Raw detail of an unknown error, for the development console only (never shown to the user).
+export function describeError(e: unknown): string {
+  if (e === null || typeof e !== "object") return String(e);
+  const err = e as { name?: string; code?: unknown; message?: string; data?: unknown; logs?: string[] };
+  const parts = [`${err.name ?? "Error"}`, err.code !== undefined ? `code=${String(err.code)}` : "", err.message ?? ""];
+  if (err.data !== undefined) parts.push(`data=${JSON.stringify(err.data)}`);
+  if (err.logs?.length) parts.push(`logs=${err.logs.join(" | ")}`);
+  return parts.filter(Boolean).join(" · ");
 }

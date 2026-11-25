@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { isValidAddress } from "../../frontend/src/domain/address";
 import { contactState, formatDuration } from "../../frontend/src/domain/contact";
 import { consumeToday, localDay, remainingToday, TZ_OFFSET_CDMX } from "../../frontend/src/domain/dailyBudget";
-import { extractProgramErrorCode, messageForCode, PROGRAM_ERRORS, translateError } from "../../frontend/src/domain/errors";
+import { describeError, extractProgramErrorCode, messageForCode, PROGRAM_ERRORS, translateError } from "../../frontend/src/domain/errors";
 import { isFrozen } from "../../frontend/src/domain/freeze";
 import { formatUsd, parseAmount, toBaseUnits, toInputString } from "../../frontend/src/domain/money";
 import { parsePairing, serializePairing } from "../../frontend/src/domain/pairing";
@@ -93,5 +93,19 @@ describe("errors", () => {
     expect(extractProgramErrorCode('{"InstructionError":[0,{"Custom":6002}]}')).toBe(6002);
     expect(extractProgramErrorCode("custom program error: 0x1770")).toBe(6000);
     expect(translateError(new Error("Error Number: 6001"), "protegido")).toBe("Tu guardadito está en pausa.");
+  });
+  it("traduce los errores de la wallet tal como llegan desde el teléfono", () => {
+    // Textos reales devueltos por Mobile Wallet Adapter con Phantom.
+    expect(translateError(new Error("-1/authorization request failed"), "guardian")).toBe("Cancelaste la firma.");
+    expect(translateError(new Error("-3/sign request declined"), "guardian")).toBe("Cancelaste la firma.");
+    expect(translateError(new Error("java.util.concurrent.CancellationException"), "guardian")).toBe(
+      "La wallet se cerró antes de firmar. Intenta de nuevo.",
+    );
+    expect(translateError(new Error("Transaction simulation failed: Blockhash not found"), "guardian")).toBe(
+      "Tardó demasiado. Intenta de nuevo.",
+    );
+    expect(describeError({ name: "WalletError", code: -1, message: "authorization request failed" })).toBe(
+      "WalletError · code=-1 · authorization request failed",
+    );
   });
 });

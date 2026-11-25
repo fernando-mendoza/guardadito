@@ -10,7 +10,7 @@ Bóveda familiar con reglas, sobre Solana. Un hijo o hija (el **guardián**) pro
 |---|---|
 | `anchor/` | Programa `guardadito` (Anchor, Rust) y sus tests (LiteSVM + vitest) |
 | `frontend/` | App Android (Expo + expo-router, TypeScript) |
-| `docs/` | `PRD.md` (producto) y `TDD.md` (diseño técnico) |
+| `docs/` | `PRD.md` (producto), `TDD.md` (diseño técnico) y `wallet-mwa.md` (firma con la wallet) |
 
 ## Requisitos
 
@@ -39,6 +39,8 @@ pnpm typecheck
 pnpm dlx eas-cli build -p android --profile development   # una vez: APK de desarrollo
 pnpm start --dev-client       # después: recarga en vivo desde el teléfono
 ```
+
+El guardián firma con una wallet de Solana instalada en el teléfono (Phantom o Solflare, en devnet). Qué exige la wallet y cómo leer un fallo: `docs/wallet-mwa.md`.
 
 ## Licencia
 
