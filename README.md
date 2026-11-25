@@ -10,7 +10,24 @@ Bóveda familiar con reglas, sobre Solana. Un hijo o hija (el **guardián**) pro
 |---|---|
 | `anchor/` | Programa `guardadito` (Anchor, Rust) y sus tests (LiteSVM + vitest) |
 | `frontend/` | App Android (Expo + expo-router, TypeScript) |
-| `docs/` | `PRD.md` (producto), `TDD.md` (diseño técnico), `wallet-mwa.md` (firma con la wallet) y `rpc.md` (límites del RPC) |
+| `docs/` | Documentación; ver la tabla de abajo |
+
+## Documentación
+
+| Documento | Para qué |
+|---|---|
+| `docs/PRD.md` | Qué hace el producto: reglas, historias de usuario y guion de la demo |
+| `docs/TDD.md` | Diseño técnico: programa, app, pruebas y entrega |
+| `docs/wallet-mwa.md` | Cómo firma el guardián con su wallet, qué exige la wallet y cómo leer un fallo |
+| `docs/rpc.md` | Cómo consulta la app a la red: límite de peticiones, lecturas por dirección y resultado inmediato |
+| `docs/pruebas-en-telefono.md` | Qué se probó en teléfonos reales, qué falló, cómo quedó y qué falta |
+| `anchor/DEPLOY.md` | Cómo desplegar el programa en devnet |
+
+## Estado
+
+- Programa desplegado en devnet. 62 pruebas automáticas (programa y dominio), sin red.
+- App probada en dos teléfonos Android con Phantom: 7 de los 10 pasos del guion de la demo comprobados en la cadena.
+- Falta: el resto del guion, el monedero con Pollar, el sitio con `assetlinks.json` y la entrega al dApp Store.
 
 ## Requisitos
 
@@ -24,7 +41,7 @@ Bóveda familiar con reglas, sobre Solana. Un hijo o hija (el **guardián**) pro
 cd anchor
 ./docker/anchor.sh build      # compila dentro del contenedor
 pnpm install
-pnpm test                     # tests locales, sin red
+pnpm test                     # 62 tests locales, sin red (programa + dominio de la app)
 ```
 
 Despliegue en devnet: ver `anchor/DEPLOY.md`.
@@ -41,6 +58,8 @@ pnpm start --dev-client       # después: recarga en vivo desde el teléfono
 ```
 
 El guardián firma con una wallet de Solana instalada en el teléfono (Phantom o Solflare, en devnet). Qué exige la wallet y cómo leer un fallo: `docs/wallet-mwa.md`.
+
+Cuando algo falla en el teléfono, la causa está en la consola del servidor de desarrollo, no en la pantalla. Las líneas que escribe la app están en `docs/pruebas-en-telefono.md`.
 
 ## Licencia
 

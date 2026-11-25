@@ -1,6 +1,6 @@
 # Guardadito
 
-Bóveda familiar con reglas en Solana (devnet). Fuente de verdad del producto: `docs/PRD.md` y `docs/TDD.md`. Firma con la wallet y su diagnóstico: `docs/wallet-mwa.md`. Límites del RPC y la fila de peticiones: `docs/rpc.md`.
+Bóveda familiar con reglas en Solana (devnet). Fuente de verdad del producto: `docs/PRD.md` y `docs/TDD.md`. Firma con la wallet y su diagnóstico: `docs/wallet-mwa.md`. Límites del RPC, lecturas por dirección y resultado inmediato: `docs/rpc.md`. Qué se probó en teléfono y qué falta: `docs/pruebas-en-telefono.md`.
 
 ## Estructura
 
@@ -25,4 +25,6 @@ Bóveda familiar con reglas en Solana (devnet). Fuente de verdad del producto: `
 - Después de enviar una transacción, un error al consultar su estado no significa que falló: verificar en la cadena antes de repetir (`docs/rpc.md`)
 - No agregar lecturas con `getProgramAccounts` al refresco: el RPC público las rechaza. Leer por dirección (`docs/rpc.md`)
 - Después de una firma, la pantalla muestra el resultado con lo que ya sabe; no espera a la siguiente consulta
+- Un arreglo de algo visto en teléfono se anota en `docs/pruebas-en-telefono.md`, con "Probado: No" hasta volver a comprobarlo en teléfono
+- Si cambia un texto o un comportamiento de una historia, actualizar el PRD en el mismo commit
 - El repo se hará público: nada de datos personales ni de infraestructura privada en código, docs o commits

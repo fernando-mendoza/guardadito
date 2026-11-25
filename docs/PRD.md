@@ -199,8 +199,9 @@ Formato: **H#**. Cada criterio de aceptación (CA) es verificable en la demo o e
 
 **H11 — Pedir más.** Como protegido, quiero pedirle a mi hijo más de lo que puedo sacar hoy.
 - CA1: se pide monto y destino ("A mi monedero" o un contacto activo).
-- CA2: la solicitud aparece en "Mis solicitudes" con estado: **Esperando a tu hijo/a**, **Aprobada** o **Rechazada**.
+- CA2: la solicitud aparece en "Mis solicitudes" con estado: **Esperando a tu hijo/a**, **Aprobada y pagada**, **No aprobada** o **Cancelada**.
 - CA3: la mamá puede cancelar una solicitud mientras esté en espera.
+- CA4: cuando el guardián responde, la pantalla de inicio de la mamá muestra un aviso que no se quita solo. Si aprobó: "Tu hijo/a aprobó tu solicitud" y a dónde llegó el dinero. Si rechazó: "Tu hijo/a no aprobó tu solicitud" y "No se movió dinero". El aviso se quita con **Entendido** y no vuelve a salir. Solo se avisan respuestas de las últimas 24 horas. (Agregado tras la prueba en teléfono: la mamá no sabía que se había pagado.)
 
 **H12 — Historial (protegido).** Como protegido, quiero ver qué pasó con mi dinero.
 - CA1: una lista en orden de más nuevo a más viejo, con un ícono, texto simple ("Sacaste $20 a tu monedero") y fecha relativa ("hace 5 min").
@@ -216,9 +217,10 @@ Formato: **H#**. Cada criterio de aceptación (CA) es verificable en la demo o e
 **H14 — Bandeja de pendientes.** Como guardián, quiero ver lo que necesita mi atención.
 - CA1: la pestaña "Pendientes" lista las solicitudes y los contactos en espera, con un contador en la pestaña.
 - CA2: solicitud → **Aprobar** o **Rechazar**, cada una con una firma en la wallet. Se muestra: monto, destino (nombre del contacto o "su monedero") y hace cuánto se pidió.
-- CA3: contacto en espera → **Activar ya** o **Cancelar**, con una firma.
+- CA3: contacto en espera → **Activar** o **Cancelar**, con una firma.
 - CA4: mientras la app está abierta, un pendiente nuevo aparece en ≤ 15 s sin recargar.
 - CA5: si la bóveda está congelada, "Aprobar" aparece deshabilitado con "Descongela primero".
+- CA6: al confirmarse la firma, el pendiente sale de la lista en ese momento y queda un aviso con lo que hizo el guardián ("Aprobaste 5.00 USDC para Farmacia. El dinero ya salió de la bóveda."). El aviso sigue visible hasta que el guardián sale de la pestaña. (Agregado tras la prueba en teléfono: la solicitud seguía como pendiente cerca de un minuto.)
 
 **H15 — Congelar.** Como guardián, quiero congelar todo si sospecho algo.
 - CA1: botón rojo grande en la pantalla principal: **"Congelar ahora"**, con confirmación ("Nada saldrá de la bóveda por 7 días o hasta que la descongeles").
@@ -258,8 +260,8 @@ Dispositivo A: guardián con MWA. Dispositivo B: protegido. Todo en devnet, con 
 3. A: deposita $100 → firma. B ve "Guardado: $100".
 4. B: "Sacar lo del día" $20 → huella → "En tu monedero: $20" y "Hoy puedes sacar: $0".
 5. B: "Desde mi monedero" le paga $5 a una dirección cualquiera vía Pollar, sin comisión para ella.
-6. B: agrega el contacto "Farmacia" → queda en espera. A lo ve en Pendientes → **Activar ya**.
-7. B: "Pedir más" $50 a "Farmacia". A lo ve en Pendientes → **Aprobar** con huella en su wallet → la Farmacia recibe $50.
+6. B: agrega el contacto "Farmacia" → queda en espera. A lo ve en Pendientes → **Activar**.
+7. B: "Pedir más" $50 a "Farmacia". A lo ve en Pendientes → **Aprobar** con huella en su wallet → la Farmacia recibe $50. B ve en su inicio el aviso "Tu hijo/a aprobó tu solicitud".
 8. **La estafa:** B agrega el contacto "Licenciado" (el estafador) → queda en espera. A lo ve → **Cancelar**.
 9. A: **Congelar ahora**. B ve el aviso de pausa; "Sacar lo del día" queda bloqueado.
 10. A: Descongelar. Historial en los dos dispositivos.

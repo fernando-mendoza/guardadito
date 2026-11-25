@@ -649,12 +649,17 @@ export interface VaultReader {
   findByGuardian(guardian: Address): Promise<VaultState[]>;
   findByProtegido(protegido: Address): Promise<VaultState | null>;
   get(vault: Address): Promise<VaultState | null>;
-  contacts(vault: Address): Promise<ContactState[]>;       // gPA: discriminador Contact + memcmp(8, vault)
-  requests(vault: Address): Promise<RequestState[]>;       // gPA: discriminador Request + memcmp(8, vault)
+  contacts(vault: Address): Promise<ContactState[]>;       // por dirección; escaneo solo para descubrir (docs/rpc.md)
+  contact(vault: Address, address: Address): Promise<ContactState | null>; // una cuenta, por su PDA
+  requests(vault: Address): Promise<RequestState[]>;       // por PDA (vault, id) con id < requestCount; sin escaneo
   history(vault: Address): Promise<VaultEvent[]>;
   solBalance(a: Address): Promise<bigint>;
   tokenBalance(owner: Address, mint: Address): Promise<bigint>;
-  subscribe(vault: Address, onChange: () => void): () => void; // accountNotifications + logsNotifications(mentions programId)
+  accountExists(a: Address): Promise<boolean>;
+  subscribe(vault: Address, onChange: () => void): () => void; // cuenta de la bóveda + logs del programa, filtrados por bóveda
+  noteVault(guardian: Address, vault: Address): void;      // la app acaba de crear esta bóveda
+  noteContact(vault: Address, address: Address): void;     // la app acaba de agregar (o vio agregar) este contacto
+  rescan(): void;                                          // olvidar las direcciones conocidas y volver a escanear
 }
 export interface GuardianSigner {   // MWA
   address(): Address | null;
@@ -685,6 +690,8 @@ Lista:
 `createVault`, `deposit`, `withdrawDaily`, `addContact`, `addTrustedContact`, `activateContact`, `cancelContact`, `payContact`, `payFromMonedero`, `createRequest`, `cancelRequest`, `approveRequest`, `rejectRequest`, `freeze`, `unfreeze`, `updateRules`, `topUpProtegidoSol`.
 
 ### 6.8 Firma del guardián (MWA)
+
+> **Lo que hay en el código es distinto.** La app firma con `@solana/web3.js` 1.x y `@solana-mobile/mobile-wallet-adapter-protocol-web3js`: la wallet firma y la app envía. El flujo real, lo que exige la wallet y los errores medidos en teléfono están en `docs/wallet-mwa.md`. Lo que sigue es el diseño original.
 
 Se usa `useMobileWallet()` de `@wallet-ui/react-native-kit`:
 - `connect`, `disconnect`, `account`;
@@ -738,9 +745,12 @@ const sigBytes = await signAndSendTransactionMessageWithSigners(message);
   - `['history', vault]`;
   - `['sol', addr]`;
   - `['token', owner, mint]`.
-- `refetchInterval`: **10 s** con la app en primer plano; se pausa en segundo plano (`focusManager` + `AppState`).
-- **Además:** `VaultReader.subscribe` por websocket invalida las queries al instante. Si el websocket falla, queda el polling.
-- Después de toda transacción propia: `invalidateQueries` de las claves de esa bóveda.
+- `refetchInterval`: **10 s** con la app en primer plano; se pausa en segundo plano (`focusManager` + `AppState`). El historial refresca cada 40 s.
+- **Además:** `VaultReader.subscribe` por websocket invalida las queries al instante. Si el websocket falla, queda el polling. Hay una sola suscripción por bóveda para toda la app.
+- Después de toda transacción propia: `invalidateQueries`, dos veces (al momento y 2.5 s después).
+- **Lecturas por dirección.** Un refresco no escanea el programa (`getProgramAccounts`): lee las cuentas con `getMultipleAccounts`. El RPC público rechaza los escaneos. Detalle y medición en `docs/rpc.md`.
+- **Resultado inmediato.** Después de una firma, la pantalla muestra el resultado con lo que ya sabe (ajusta la caché de react-query y deja un aviso fijo); no espera a la siguiente consulta.
+- Todas las peticiones al RPC pasan por una fila con límite de ritmo y reintento ante `429` (`docs/rpc.md`).
 
 ### 6.11 Dominio: formato de dinero
 
@@ -809,6 +819,8 @@ Helper `warp(seconds)`.
 
 ### 8.2 Dominio (jest-expo)
 
+> **Lo que hay en el código:** las pruebas de dominio corren con vitest dentro de `anchor/tests/` (`domain.test.ts`, `rateLimit.test.ts`, `discovery.test.ts`) e importan el código de `frontend/src`. Un solo comando corre todo: `cd anchor && pnpm test`.
+
 Tests para:
 - `money`: parse, format y bordes;
 - `dailyBudget`: **mismos casos que T5–T7**, con la misma aritmética que Rust;
@@ -818,6 +830,8 @@ Tests para:
 - `errors`: cada código tiene mensaje para los dos roles.
 
 ### 8.3 Manual (DEMO.md)
+
+> **Bitácora de la prueba manual:** `docs/pruebas-en-telefono.md` (montaje, estado de cada paso del guion, hallazgos y lo que falta).
 
 El guion del PRD §9, con capturas, en devnet, en dos dispositivos o emuladores.
 

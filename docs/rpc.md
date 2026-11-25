@@ -42,6 +42,22 @@ Qué hace la app ahora (`discovery.ts` y `vaultGateway.ts`):
 | Contactos | `getMultipleAccounts` con las direcciones conocidas | La primera vez y cada 30 segundos |
 | Un contacto concreto | `getAccountInfo` de su dirección derivada | Nunca |
 
+Peticiones por refresco de un teléfono, con una bóveda (calculado del código, no medido):
+
+| Consulta | Peticiones | Cada cuánto |
+|---|---|---|
+| Bóveda y su saldo | 2 | 10 s |
+| Contactos | 1 | 10 s |
+| Solicitudes | 1 | 10 s |
+| SOL de la cuenta que firma | 1 | 10 s |
+| Saldo de USDC (wallet del guardián o monedero) | 1 | 10 s |
+| SOL del protegido (solo en el inicio del guardián, para avisar si le falta) | 1 | 10 s |
+| Historial | 1, más 1 por cada transacción que la app no ha visto | 40 s |
+| Escaneo de bóvedas | 1 | 60 s |
+| Escaneo de contactos | 1 | 30 s |
+
+Son 6 o 7 peticiones cada 10 segundos por teléfono y 3 escaneos por minuto. Antes eran 3 escaneos en cada refresco.
+
 La app aprende direcciones nuevas sin escanear:
 
 - Al crear una bóveda o agregar un contacto, el caso de uso avisa al lector (`noteVault`, `noteContact`).
@@ -60,6 +76,8 @@ Después de una firma, la app muestra el resultado con lo que ya sabe:
 - Tras cada acción propia la app refresca dos veces, al momento y 2.5 segundos después: el RPC son varios servidores y el primero en responder puede no tener todavía la transacción.
 
 El aviso al protegido depende de que su teléfono consulte la red: llega en unos 10 segundos con la app abierta. No hay notificaciones con la app cerrada.
+
+Los cuatro avisos de "Pendientes" (aprobar, rechazar, activar, cancelar) usan el mismo mecanismo: `settle` en `frontend/app/guardian/(tabs)/pending.tsx` ajusta la caché de la consulta y guarda el aviso. El del protegido vive en `useRequestOutcomes` (`presentation/hooks/outcomes.ts`) y sus textos en `outcomeMessage` (`domain/request.ts`).
 
 ## Para la demo
 

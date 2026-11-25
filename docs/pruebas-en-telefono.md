@@ -1,0 +1,111 @@
+# Pruebas en teléfono
+
+Qué se probó en teléfonos reales, cómo se comprobó, qué falló y cómo quedó. Este documento es la bitácora de la prueba manual que pide el TDD §8.3 con el guion del PRD §9.
+
+Última actualización: 25 de noviembre de 2026.
+
+## Montaje
+
+| Pieza | Qué se usó |
+|---|---|
+| Teléfonos | Dos Android en la misma red Wi-Fi: A (guardián) y B (protegido) |
+| App | APK de desarrollo (perfil `development` de `frontend/eas.json`) con recarga en vivo |
+| Red | Solana devnet, RPC público (`api.devnet.solana.com`) |
+| Wallet del guardián | Phantom en devnet, por Mobile Wallet Adapter |
+| Firma del protegido | Llave del dispositivo, protegida con huella |
+| Monedero del protegido | La misma llave del dispositivo: plan B del TDD §10.2, sin Pollar |
+| Reglas de la bóveda | Tope diario de 5 USDC y modo demo (espera de 2 min, congelamiento de 5 min) |
+| Moneda | USDC de devnet (faucet de Circle) |
+
+## Cómo se comprobó cada paso
+
+La pantalla no cuenta como prueba. Después de cada paso se consultó la cadena:
+
+- `getSignaturesForAddress` de la bóveda: la transacción existe, sin error y finalizada.
+- Saldos de token de la bóveda y del destino: el dinero se movió por el monto esperado.
+- La cuenta de la bóveda decodificada: contador de solicitudes y gasto del día.
+
+Esta regla salió de un fallo real: un depósito que la app mostró como fallido había llegado a la cadena (hallazgo 7).
+
+## Guion del PRD §9: estado
+
+Los montos son menores que los del guion porque el faucet entrega poco USDC.
+
+| Paso | Qué dice el guion | Estado | Qué se hizo y se vio en la cadena |
+|---|---|---|---|
+| 1 | B elige su rol, crea su llave y muestra el QR | Hecho, con variante | Sin entrada con Google: la llave del dispositivo es también el monedero (plan B) |
+| 2 | A conecta su wallet, escanea el QR y crea la bóveda | Hecho | Primera transacción firmada con Phantom. Costó cuatro arreglos (hallazgos 1 a 4) |
+| 3 | A deposita | Hecho | Dos depósitos: 10 y 1 USDC. Bóveda en 11 |
+| 4 | B saca lo del día con huella | Hecho | Retiro de 1 USDC. Bóveda en 10, monedero en 1. Primera firma con la llave del dispositivo |
+| 5 | B paga desde su monedero | Falta | — |
+| 6 | B agrega el contacto "Farmacia"; A lo activa | Hecho | Contacto en espera de 2 min; A lo activó desde Pendientes. Después B le pagó 1 USDC: bóveda en 9 |
+| 7 | B pide más; A aprueba | Hecho | Solicitud de 5 USDC con 3 disponibles ese día. A aprobó: bóveda en 4, el contacto recibió 5. El gasto del día no cambió: lo aprobado no consume el tope |
+| 8 | B agrega al estafador; A lo cancela | Falta | — |
+| 9 | A congela; B ve la pausa | Falta | — |
+| 10 | A descongela; historial en los dos | Falta | El historial sí mostró los eventos de los pasos anteriores en los dos teléfonos |
+
+Reglas del programa confirmadas en la cadena con dinero de devnet:
+
+- Un contacto nuevo no recibe pagos hasta que pasa la espera o el guardián lo activa.
+- El tope diario limita los retiros y los pagos del protegido.
+- Una solicitud aprobada paga por encima del tope y no lo consume.
+- Las dos firmas conviven sobre la misma bóveda: huella en un teléfono, wallet en el otro.
+
+## Hallazgos
+
+Cada fila es un fallo visto en teléfono. "Probado" dice si el arreglo se volvió a comprobar en teléfono.
+
+| # | Qué vio la persona | Causa | Arreglo | Probado | Detalle |
+|---|---|---|---|---|---|
+| 1 | "Algo salió mal" al crear la bóveda | La wallet rechazó reutilizar el permiso guardado porque el sitio de la app no publica `assetlinks.json` | El permiso no se reutiliza por defecto | Sí | `wallet-mwa.md` |
+| 2 | Phantom se queda con la pantalla borrosa | La app siguió en la misma sesión después del rechazo | Sesión nueva tras un rechazo | Sí | `wallet-mwa.md` |
+| 3 | "Tardó demasiado" después de firmar | La transacción se armó antes de abrir la wallet y su blockhash caducó | El blockhash se pide dentro de la sesión, después de conectar | Sí | `wallet-mwa.md` |
+| 4 | Phantom muestra "Connect" sin nombre y no deja firmar | Se probó quitar el `uri` de identidad; la wallet rechaza firmar sin él | El `uri` se manda siempre | Sí | `wallet-mwa.md` |
+| 5 | El APK no empaquetaba | `web-streams-polyfill` 4 no resuelve en el empaquetador de Android | Versión 3 | Sí | `frontend/package.json` |
+| 6 | "Depositar" no terminaba nunca | El RPC público rechazó peticiones (`429`): dos teléfonos comparten el límite por IP | Fila de peticiones con prioridad para lo que espera una firma | Sí | `rpc.md` |
+| 7 | Un depósito se mostró como fallido y había llegado | La consulta que confirmaba el resultado recibió un `429` | Un error al consultar el estado no es un fallo: la app sigue preguntando | Sí | `rpc.md` |
+| 8 | El botón decía "Deposi" y "tar" en dos líneas | El texto no se ajustaba al ancho | El texto se achica antes de partirse | Sí | `BigButton.tsx` |
+| 9 | Al aprobar, la solicitud siguió en Pendientes cerca de un minuto | Cada refresco escaneaba el programa tres veces (`getProgramAccounts`) y el RPC rechazó los escaneos en cadena | Lecturas por dirección; la tarjeta sale al confirmarse la firma y queda un aviso fijo | **No** | `rpc.md` |
+| 10 | La mamá no supo que su solicitud se pagó hasta abrir el Historial | No había aviso | Aviso fijo en su inicio, con "Entendido" | **No** | `rpc.md` |
+| 11 | "Activar ya" en dos líneas | Dos palabras en un botón de medio ancho | El botón dice "Activar" | **No** | `pending.tsx` |
+
+## Observado y sin arreglar
+
+| Qué | Por qué queda así |
+|---|---|
+| Aviso rojo "This app's identity could not be verified" y amarillo "This domain is new" en Phantom | Falta publicar el sitio con `assetlinks.json`. Lista de pasos en `wallet-mwa.md` |
+| Dos toques por firma del guardián ("Connect" y "Confirm") | Misma causa: sin `assetlinks.json` la wallet no acepta el permiso guardado |
+| Phantom muestra el USDC de devnet como "Unknown" al firmar | Es de la wallet en devnet; no depende de la app |
+| La conexión en vivo con el RPC público se cae (`ws error`) | El refresco cada 10 segundos es el camino confiable |
+| El diálogo de huella del sistema tapa parte de la pantalla | Es el diálogo de Android; esperado |
+| El aviso al protegido solo llega con la app abierta | Una notificación con la app cerrada necesita un módulo nativo y otro APK; fuera del MVP |
+
+## Falta probar
+
+1. Los arreglos 9, 10 y 11 en teléfono.
+2. Pasos 5, 8, 9 y 10 del guion.
+3. Firma del guardián con Solflare y con la wallet de un Seeker.
+4. El caso con `assetlinks.json` publicado: sin avisos y un toque por firma.
+5. El monedero con Pollar.
+6. Un RPC propio de devnet en vez del público.
+
+## Cómo repetir la prueba
+
+1. Generar el APK de desarrollo e instalarlo en los dos teléfonos (`README.md`, sección App).
+2. En el teléfono A, instalar Phantom, ponerla en devnet y fondearla con SOL y USDC de devnet.
+3. Arrancar el servidor de desarrollo en la misma red (`pnpm start --dev-client`) y abrir la app en los dos teléfonos.
+4. Seguir el guion del PRD §9, con el modo demo activado al crear la bóveda.
+5. Después de cada paso, consultar la cadena como dice "Cómo se comprobó cada paso".
+6. Si algo falla, buscar en la consola del servidor las líneas `[tx:…]`, `[action:…]`, `[mwa]`, `[rpc]` y `[live]`. El mensaje de la pantalla no dice la causa.
+
+## Qué registra la consola en desarrollo
+
+| Línea | Qué significa | Dónde se escribe |
+|---|---|---|
+| `[tx:<rol>] …` | Error real de un envío: nombre, código y logs del programa | `application/usecases/shared.ts` |
+| `[action:<rol>] …` | Error de una acción que no pasó por el envío | `presentation/hooks/useAction.ts` |
+| `[mwa] …` | Paso de la sesión con la wallet que falló | `infrastructure/signers/mwa.ts` |
+| `[rpc] 429 en <método> (intento N), espero X ms` | El RPC rechazó una petición y la fila la reintenta | `infrastructure/solana/rpc.ts` |
+| `[live] <eventos>` | Llegó un cambio de la bóveda por la conexión en vivo | `infrastructure/solana/vaultGateway.ts` |
+
+Nada de esto se escribe en un build que no sea de desarrollo.
