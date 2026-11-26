@@ -104,7 +104,7 @@ Es un MVP para el **Dev3pack Global Hackathon** (Solana). Los tracks son Solana 
 
 ### 6.2 Fuera del MVP (NO)
 
-- Pasar de USDC a pesos (off-ramp) o comprar USDC con tarjeta (on-ramp).
+- Pasar de USDC a pesos (off-ramp) o comprar USDC con pesos o tarjeta (on-ramp). Es el siguiente paso después del MVP; la evaluación de una opción y lo que hay que resolver antes están en `docs/entrada-y-salida-en-pesos.md`.
 - iOS: Mobile Wallet Adapter no existe en iOS.
 - Mainnet: **todo es devnet**.
 - Push notifications reales (FCM) y cualquier backend propio.

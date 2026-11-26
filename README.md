@@ -21,6 +21,7 @@ Bóveda familiar con reglas, sobre Solana. Un hijo o hija (el **guardián**) pro
 | `docs/wallet-mwa.md` | Cómo firma el guardián con su wallet, qué exige la wallet y cómo leer un fallo |
 | `docs/rpc.md` | Cómo consulta la app a la red: límite de peticiones, lecturas por dirección y resultado inmediato |
 | `docs/pruebas-en-telefono.md` | Qué se probó en teléfonos reales, qué falló, cómo quedó y qué falta |
+| `docs/entrada-y-salida-en-pesos.md` | Fuera del MVP: evaluación de una opción para fondear y retirar en pesos, y qué resolver antes de retomarlo |
 | `anchor/DEPLOY.md` | Cómo desplegar el programa en devnet |
 
 ## Estado
