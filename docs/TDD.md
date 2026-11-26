@@ -653,6 +653,7 @@ export interface VaultReader {
   contact(vault: Address, address: Address): Promise<ContactState | null>; // una cuenta, por su PDA
   requests(vault: Address): Promise<RequestState[]>;       // por PDA (vault, id) con id < requestCount; sin escaneo
   history(vault: Address): Promise<VaultEvent[]>;
+  historyMissing(vault: Address): number; // transacciones que el último history() no alcanzó a leer
   solBalance(a: Address): Promise<bigint>;
   tokenBalance(owner: Address, mint: Address): Promise<bigint>;
   accountExists(a: Address): Promise<boolean>;
@@ -750,6 +751,8 @@ const sigBytes = await signAndSendTransactionMessageWithSigners(message);
 - **Además:** `VaultReader.subscribe` por websocket invalida las queries al instante. Si el websocket falla, queda el polling. Hay una sola suscripción por bóveda para toda la app. El aviso de la cuenta de la bóveda trae su estado nuevo y va a la caché sin leer.
 - Después de toda transacción propia: `invalidateQueries`, dos veces (al momento y 2.5 s después).
 - Congelar y descongelar ajustan la caché al confirmarse (`showVaultChange`); una lectura atrasada no deshace el cambio (`application/vaultExpectations.ts`, `docs/rpc.md`).
+- **Presupuesto de peticiones.** 16 cada 10 segundos por teléfono (11 de fondo), y tras un `429` la fila espera el castigo completo. Los límites medidos del RPC público están en `docs/rpc.md`.
+- **Firma del guardián.** La transacción se arma antes de abrir la wallet; dentro de la sesión no hay red ni temporizadores (`docs/wallet-mwa.md`).
 - **Lecturas por dirección.** Un refresco no escanea el programa (`getProgramAccounts`): lee las cuentas con `getMultipleAccounts`. El RPC público rechaza los escaneos. Detalle y medición en `docs/rpc.md`.
 - **Resultado inmediato.** Después de una firma, la pantalla muestra el resultado con lo que ya sabe (ajusta la caché de react-query y deja un aviso fijo); no espera a la siguiente consulta.
 - **Confirmación de una firma:** consulta `getSignatureStatuses` y aviso en vivo de la firma a la vez; gana la primera (`docs/rpc.md`). El paso en curso se publica en `application/txProgress.ts` y lo muestra el botón.

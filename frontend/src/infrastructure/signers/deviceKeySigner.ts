@@ -7,6 +7,7 @@ import * as LocalAuthentication from "expo-local-authentication";
 import { Platform } from "react-native";
 
 import type { ProtegidoSigner } from "@/src/application/ports";
+import { txProgress } from "@/src/application/txProgress";
 import { LOW_FEE_MESSAGE, UserError } from "@/src/domain/errors";
 import { storage } from "@/src/utils/storage";
 
@@ -70,9 +71,11 @@ export const deviceKeySigner: ProtegidoSigner = {
   async send(instructions) {
     const addr = await this.address();
     if (!addr) throw new UserError("No encontramos la llave de este teléfono.");
+    txProgress.set("preparing");
     const sol = BigInt(await connection().getBalance(new PublicKey(addr), "confirmed"));
     if (sol < PROTEGIDO_LOW_SOL) throw new UserError(LOW_FEE_MESSAGE.protegido);
     const tx = await buildTx(addr, instructions);
+    txProgress.set("fingerprint");
     return withKeypair(async (kp) => {
       tx.sign(kp);
       return sendSignedTx(tx);

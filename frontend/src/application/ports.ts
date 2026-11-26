@@ -53,6 +53,8 @@ export interface VaultReader {
   contact(vault: Address, address: Address): Promise<ContactState | null>;
   requests(vault: Address): Promise<RequestState[]>;
   history(vault: Address): Promise<VaultEvent[]>;
+  // Transactions of the vault the last history() could not read yet; they come on the next calls.
+  historyMissing(vault: Address): number;
   solBalance(a: Address): Promise<bigint>;
   tokenBalance(owner: Address, mint: Address): Promise<bigint>;
   accountExists(a: Address): Promise<boolean>;

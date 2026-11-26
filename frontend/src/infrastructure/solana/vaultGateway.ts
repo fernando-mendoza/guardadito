@@ -13,8 +13,10 @@ import {
   type VaultAccount,
 } from "@/src/program";
 
+import { devLog } from "@/src/utils/devLog";
+
 import { createKeyCache, MAX_ACCOUNTS_PER_CALL, requestIdsToRead } from "./discovery";
-import { connection } from "./rpc";
+import { connection, rpcBatch } from "./rpc";
 
 // Scans (getProgramAccounts) only discover addresses; see discovery.ts. Between scans the accounts
 // are read by key. Contacts are rescanned more often because the other phone can add one.
@@ -26,19 +28,9 @@ const discFilter = (d: Uint8Array) => ({ memcmp: { offset: 0, bytes: bs58.encode
 
 // Per-signature cache: a confirmed transaction never changes.
 const txEventCache = new Map<string, VaultEvent[]>();
-
-async function mapLimit<T, R>(items: T[], limit: number, fn: (t: T) => Promise<R>): Promise<R[]> {
-  const out: R[] = new Array(items.length);
-  let i = 0;
-  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (i < items.length) {
-      const idx = i++;
-      out[idx] = await fn(items[idx]);
-    }
-  });
-  await Promise.all(workers);
-  return out;
-}
+// Transactions read per history refresh, and how many of a vault are still unread.
+const HISTORY_CHUNK = 5;
+const historyGaps = new Map<string, number>();
 
 export function createVaultReader(client: ProgramClient): VaultReader {
   const programKey = new PublicKey(client.programId);
@@ -176,20 +168,32 @@ export function createVaultReader(client: ProgramClient): VaultReader {
       contactKeys.clear();
     },
 
+    historyMissing: (vault) => historyGaps.get(vault) ?? 0,
+
     async history(vault): Promise<VaultEvent[]> {
       const sigs = await connection().getSignaturesForAddress(new PublicKey(vault), { limit: 50 }, "confirmed");
       const ok = sigs.filter((s) => !s.err);
-      const lists = await mapLimit(ok, 5, async (s) => {
-        const cached = txEventCache.get(s.signature);
-        if (cached) return cached;
-        const tx = await connection().getTransaction(s.signature, { maxSupportedTransactionVersion: 0, commitment: "confirmed" });
-        const events = parseEventsFromLogs(tx?.meta?.logMessages ?? [])
-          .filter((e) => e.data.vault === vault)
-          .map((e) => ({ kind: e.name, ts: (e.data.ts as bigint) ?? BigInt(s.blockTime ?? 0), signature: s.signature, data: e.data }));
-        if (tx) txEventCache.set(s.signature, events);
-        return events;
-      });
-      return lists.flat().sort((a, b) => Number(b.ts - a.ts));
+      // The transactions the app has not seen yet are read a few at a time, newest first, in ONE
+      // HTTP request. The public RPC allows 10 getTransaction calls per 10 seconds per IP address:
+      // reading them all at once lost most of them. The rest come on the next refresh, which is
+      // sooner while something is missing (historyMissing).
+      const missing = ok.filter((s) => !txEventCache.has(s.signature)).slice(0, HISTORY_CHUNK);
+      if (missing.length > 0) {
+        const answers = await rpcBatch<{ meta?: { logMessages?: string[] | null } | null } | null>(
+          missing.map((s) => ({ method: "getTransaction", params: [s.signature, { maxSupportedTransactionVersion: 0, commitment: "confirmed", encoding: "json" }] })),
+        );
+        missing.forEach((s, i) => {
+          const answer = answers[i];
+          // Rejected or not available yet: it stays missing and is asked again.
+          if (!("result" in answer) || !answer.result) return;
+          const events = parseEventsFromLogs(answer.result.meta?.logMessages ?? [])
+            .filter((e) => e.data.vault === vault)
+            .map((e) => ({ kind: e.name, ts: (e.data.ts as bigint) ?? BigInt(s.blockTime ?? 0), signature: s.signature, data: e.data }));
+          txEventCache.set(s.signature, events);
+        });
+      }
+      historyGaps.set(vault, ok.filter((s) => !txEventCache.has(s.signature)).length);
+      return ok.flatMap((s) => txEventCache.get(s.signature) ?? []).sort((a, b) => Number(b.ts - a.ts));
     },
 
     solBalance: async (a) => BigInt(await connection().getBalance(new PublicKey(a), "confirmed")),
@@ -200,7 +204,7 @@ export function createVaultReader(client: ProgramClient): VaultReader {
       const c = connection();
       const ids: number[] = [];
       const changed = (why: string) => {
-        if (__DEV__) console.warn(`[live] ${why}`);
+        devLog("live", why);
         onChange();
       };
       try {

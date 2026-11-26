@@ -1,23 +1,37 @@
-// Client-side throttle for a rate-limited RPC (the public devnet endpoint answers HTTP 429 quickly).
+// Client-side throttle for a rate-limited RPC.
 // Pure TypeScript, no React Native imports: it is unit-tested from anchor/tests.
 //
-// - At most `maxConcurrent` requests in flight and at least `minGapMs` between two starts,
-//   so a refresh of every query becomes a short queue instead of a burst.
-// - Urgent requests (the ones a signature is waiting on) jump ahead of the polling.
-// - A 429 is retried quietly with backoff, honouring Retry-After when the server sends it.
+// Measured on the public devnet endpoint (docs/rpc.md): about 35 requests in 10 seconds per IP
+// address, counted per HTTP request. One request too many and the server answers 429 to EVERYTHING
+// from that address for the next 10 to 13 seconds. Two phones on the same Wi-Fi share that budget.
+//
+// - A budget per window: background requests stop early so that the ones a signature is waiting
+//   on always find room.
+// - At most `maxConcurrent` requests in flight and at least `minGapMs` between two starts.
+// - Urgent requests jump ahead of the polling.
+// - After a 429 nothing is sent until the penalty is over. Asking again sooner cannot work, and
+//   it is one more request the server counts.
 
 export type ThrottleOptions = {
   maxConcurrent: number;
   minGapMs: number;
+  // Requests this client may start in any `windowMs`.
+  windowMs: number;
+  maxPerWindow: number;
+  // Background requests (polling) stop here; the rest of maxPerWindow is kept for urgent ones.
+  backgroundPerWindow: number;
+  // How long the server rejects everything after a 429: Retry-After plus a margin, or the default.
+  penaltyDefaultMs: number;
+  penaltyMarginMs: number;
+  penaltyMaxMs: number;
+  // Tries after a 429. Polling asks again by itself, so it needs few.
   maxRetries: number;
-  baseBackoffMs: number;
-  maxBackoffMs: number;
-  // Cap for urgent requests. A person is looking at a spinner: obeying a long Retry-After there
-  // froze the confirmation for 8 seconds. Defaults to maxBackoffMs.
-  urgentMaxBackoffMs?: number;
+  urgentMaxRetries?: number;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
   onRateLimited?: (info: { method: string; attempt: number; waitMs: number }) => void;
+  // An urgent request has to wait `waitMs` (penalty or budget); 0 when it starts. For the UI.
+  onUrgentWait?: (waitMs: number) => void;
 };
 
 type ResponseLike = { status: number; headers?: { get(name: string): string | null } };
@@ -39,25 +53,40 @@ export function createThrottle(opts: ThrottleOptions) {
   const now = opts.now ?? (() => Date.now());
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const queue: Job[] = [];
+  const starts: number[] = []; // start times inside the current window, oldest first
   let active = 0;
   let lastStart = -Infinity;
-  let waking = false;
+  let blockedUntil = -Infinity;
+  let timer = 0; // only the newest scheduled wake-up acts
+
+  // Milliseconds until a job of this kind may start; 0 means now.
+  const waitFor = (urgent: boolean): number => {
+    const t = now();
+    while (starts.length > 0 && starts[0] <= t - opts.windowMs) starts.shift();
+    let wait = Math.max(lastStart + opts.minGapMs - t, blockedUntil - t, 0);
+    const cap = urgent ? opts.maxPerWindow : opts.backgroundPerWindow;
+    if (starts.length >= cap) wait = Math.max(wait, starts[starts.length - cap] + opts.windowMs - t);
+    return wait;
+  };
 
   const pump = () => {
-    if (waking) return;
     while (queue.length > 0 && active < opts.maxConcurrent) {
-      const wait = lastStart + opts.minGapMs - now();
+      const job = queue[0];
+      const wait = waitFor(job.urgent);
       if (wait > 0) {
-        waking = true;
+        if (job.urgent) opts.onUrgentWait?.(wait);
+        // A newer pump (an urgent job arrived, a request finished) replaces this wake-up.
+        const mine = ++timer;
         void sleep(wait).then(() => {
-          waking = false;
-          pump();
+          if (mine === timer) pump();
         });
         return;
       }
-      const job = queue.shift()!;
+      queue.shift();
       active += 1;
       lastStart = now();
+      starts.push(lastStart);
+      if (job.urgent) opts.onUrgentWait?.(0);
       job.start();
     }
   };
@@ -82,23 +111,26 @@ export function createThrottle(opts: ThrottleOptions) {
       pump();
     });
 
-  const backoff = (res: ResponseLike, attempt: number, urgent: boolean): number => {
+  const penalty = (res: ResponseLike): number => {
     const retryAfter = Number(res.headers?.get("retry-after"));
-    const ms = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : opts.baseBackoffMs * 2 ** attempt;
-    return Math.min(ms, urgent ? opts.urgentMaxBackoffMs ?? opts.maxBackoffMs : opts.maxBackoffMs);
+    const ms = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 + opts.penaltyMarginMs : opts.penaltyDefaultMs;
+    return Math.min(ms, opts.penaltyMaxMs);
   };
 
-  // Runs `send` through the queue; retries while the answer is 429. The last answer is returned as is.
+  // Runs `send` through the queue. A 429 closes the queue for the penalty and the request goes
+  // again after it. The last answer is returned as is.
   const request = async <R extends ResponseLike>(method: string, send: () => Promise<R>): Promise<R> => {
     const urgent = isUrgentMethod(method);
+    const retries = urgent ? opts.urgentMaxRetries ?? opts.maxRetries : opts.maxRetries;
     for (let attempt = 0; ; attempt += 1) {
       const res = await schedule(urgent, send);
-      if (res.status !== 429 || attempt >= opts.maxRetries) return res;
-      const waitMs = backoff(res, attempt, urgent);
+      if (res.status !== 429) return res;
+      const waitMs = penalty(res);
+      blockedUntil = Math.max(blockedUntil, now() + waitMs);
+      if (attempt >= retries) return res;
       opts.onRateLimited?.({ method, attempt: attempt + 1, waitMs });
-      await sleep(waitMs);
     }
   };
 
-  return { request, pending: () => queue.length, inFlight: () => active };
+  return { request, pending: () => queue.length, inFlight: () => active, blockedForMs: () => Math.max(0, blockedUntil - now()) };
 }

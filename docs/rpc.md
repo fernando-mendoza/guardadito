@@ -16,17 +16,43 @@ Fueron 128 rechazos en media hora. El efecto visible fue un botón "Depositar" q
 
 Un caso importante: un depósito **sí llegó a la cadena**, pero la consulta que confirmaba el resultado recibió un 429 y la app lo presentó como fallo. Una persona que repite la operación en ese momento deposita dos veces.
 
+## Los límites reales del RPC público (medidos)
+
+Medido el 25 de noviembre de 2026 contra `api.devnet.solana.com`, con peticiones de prueba y leyendo las cabeceras `x-ratelimit-*` de sus respuestas. Los límites son **por dirección IP**: dos teléfonos en la misma red Wi-Fi los comparten.
+
+| Límite | Valor medido | Qué pasa al rebasarlo |
+|---|---|---|
+| Peticiones HTTP (cabecera `connrate`) | 40 cada 10 segundos; en la práctica fallan a partir de la 34 a 37 | **Castigo:** el servidor responde `429 Connection rate limits exceeded` a todo lo que venga de esa IP durante 10 a 13 segundos. `Retry-After: 10` |
+| Llamadas por método | `getTransaction`, `getProgramAccounts`, `getSignatureStatuses` y `getSignaturesForAddress`: 10 cada 10 s. `sendTransaction`: 20. `getMultipleAccounts` y `getAccountInfo`: 50. `getLatestBlockhash`: 100. `getBalance` y `getTokenAccountBalance`: 150 | Esa llamada falla con `429 Too many requests for a specific RPC call` |
+| Conexiones websocket | 5 a la vez | La sexta no abre (`ws error`) |
+| Suscripciones por websocket | Sin límite visible (7 en una conexión, aceptadas) | — |
+
+Un lote JSON-RPC (varias llamadas en una petición HTTP) cuenta como **una** petición para el primer límite, pero cada llamada cuenta para el límite de su método. Las que lo rebasan vuelven con error en su casilla y las demás salen bien.
+
+Dos consecuencias que explican casi todos los fallos vistos en teléfono:
+
+- **Una firma con dos teléfonos rebasaba el límite.** Entre las peticiones de la firma, los refrescos de después en un teléfono y el aviso en vivo en el otro, se juntaban 35 a 40 peticiones en unos segundos. Eso disparaba el castigo.
+- **Durante el castigo no sirve insistir.** Un reintento a 1 segundo recibe otro `429`. Cuatro reintentos a 1 segundo no alcanzan a salir de un castigo de 10.
+
 ## Qué hace la app
 
-1. **Una sola fila para todas las peticiones** (`rateLimit.ts`): como máximo 3 en vuelo y 4 inicios por segundo. Un refresco de todas las consultas se vuelve una fila corta en vez de una ráfaga.
-2. **Lo urgente pasa primero**: `sendTransaction`, `simulateTransaction`, `getLatestBlockhash` y `getSignatureStatuses` se adelantan a las consultas de fondo.
-3. **Un 429 se reintenta en silencio**, hasta 4 veces, respetando `Retry-After` con un tope de 8 segundos. El reintento propio de `@solana/web3.js` está apagado para no sumar tráfico.
-4. **Consultas de fondo cada 10 segundos** (historial cada 40), como dice el TDD §6.10. Es sostenible porque cada refresco lee cuentas por dirección; ver la sección siguiente.
-5. **Un reintento por consulta** en TanStack Query, en vez de tres.
-6. **Una consulta de estado que falla no es una transacción que falla** (`confirmSignature`): la app sigue preguntando hasta 60 segundos. Solo la cadena puede decir que una transacción falló. Si el tiempo se acaba, el mensaje pide revisar el saldo antes de repetir.
-7. **Lo urgente no espera un `Retry-After` largo**: tras un `429`, una petición urgente se repite como máximo 1 segundo después (`urgentMaxBackoffMs`). Las de fondo siguen con el tope de 8.
+Código de la fila: `rateLimit.ts`; sus números están en `rpc.ts`.
 
-Después del cambio (medido): 2 rechazos en la misma prueba, los dos resueltos por la fila sin que la persona viera un error.
+1. **Presupuesto por teléfono: 16 peticiones cada 10 segundos.** Las consultas de fondo paran en 11; las otras 5 quedan para lo que espera una firma. Dos teléfonos suman 32, bajo el límite.
+2. **Una sola fila**: como máximo 3 peticiones en vuelo y 250 ms entre un inicio y otro.
+3. **Lo urgente pasa primero**: `sendTransaction`, `simulateTransaction`, `getLatestBlockhash` y `getSignatureStatuses` se adelantan a las consultas de fondo.
+4. **Tras un `429`, la fila entera espera el castigo**: `Retry-After` más 2.5 segundos (12.5 en total), con tope de 15. No sale nada en ese rato, ni lo urgente. Después lo urgente sale primero. El reintento propio de `@solana/web3.js` está apagado.
+5. **Pocos reintentos**: una consulta de fondo se repite una vez (el sondeo vuelve a preguntar solo); una urgente, dos.
+6. **El botón lo dice**: si lo que espera una firma queda detenido por el castigo o por el presupuesto, el botón muestra "Red ocupada, espera…".
+7. **Consultas de fondo cada 10 segundos** (historial cada 40), como dice el TDD §6.10. Cada refresco lee cuentas por dirección; ver la sección siguiente.
+8. **Un reintento por consulta** en TanStack Query, en vez de tres.
+9. **Una consulta de estado que falla no es una transacción que falla** (`confirmSignature`): la app sigue preguntando hasta 60 segundos. Solo la cadena puede decir que una transacción falló.
+10. **Sin duplicados**: el segundo refresco tras una acción y el del aviso en vivo no repiten una lectura que ya va en camino.
+11. **El historial llega por partes**: 5 transacciones nuevas por refresco, en una sola petición HTTP, y el refresco es cada 6 segundos mientras falte alguna. Lo ya leído se guarda mientras la app está abierta.
+
+La firma del guardián no depende de la fila mientras la wallet está abierta: el blockhash se pide antes. Ver `wallet-mwa.md`.
+
+Historia de los números anteriores, para no repetirlos: 4 inicios por segundo por teléfono (pensado para 100 peticiones cada 10 segundos, que no es el límite real), reintentos a 8 segundos (más cortos que el castigo) y reintentos urgentes a 1 segundo (todos caían dentro del castigo).
 
 ## Leer por dirección, no escanear el programa
 
@@ -53,7 +79,7 @@ Peticiones por refresco de un teléfono, con una bóveda (calculado del código,
 | SOL de la cuenta que firma | 1 | 10 s |
 | Saldo de USDC (wallet del guardián o monedero) | 1 | 10 s |
 | SOL del protegido (solo en el inicio del guardián, para avisar si le falta) | 1 | 10 s |
-| Historial | 1, más 1 por cada transacción que la app no ha visto | 40 s |
+| Historial | 1, más 1 por cada 5 transacciones que la app no ha visto | 40 s (6 s mientras falten) |
 | Escaneo de bóvedas | 1 | 60 s |
 | Escaneo de contactos | 1 | 30 s |
 
@@ -99,28 +125,30 @@ Tercer problema (medido): el guardián canceló un contacto y el botón se qued�
 Qué hace la app ahora (`confirm.ts`, cableado en `tx.ts`):
 
 - **Dos vías, gana la primera.** Consulta `getSignatureStatuses` y a la vez escucha el aviso en vivo de esa firma (`onSignature`). Si la consulta está atorada en la fila, el aviso en vivo confirma sin esperarla. Si la conexión en vivo está caída, la consulta sola alcanza.
-- **Pregunta seguido al principio**: cada 0.5 segundos los primeros 6 segundos, después cada 1.5.
+- **Pregunta sin gastar el límite**: cada 1.5 segundos los primeros 9 segundos, después cada 2.5. El RPC permite 10 de estas consultas cada 10 segundos por IP; a 0.5 segundos un solo teléfono lo rebasaba.
 - **El fallo solo lo declara la cadena**, por cualquiera de las dos vías. Una consulta que da error cuenta como "todavía no sé".
-- **El botón dice el paso**: "Esperando tu wallet…" o "Esperando tu huella…", después "Enviando…" y "Confirmando…" (`application/txProgress.ts`; lo muestra `BigButton` mientras está en carga).
+- **El botón dice el paso**: "Preparando…", "Esperando tu wallet…" o "Esperando tu huella…", después "Enviando…" y "Confirmando…"; y "Red ocupada, espera…" si la fila está detenida (`application/txProgress.ts`; lo muestra `BigButton` mientras está en carga).
 
-En desarrollo, cada firma escribe cuánto tardó: `[tiempo] envío 420 ms, confirmación 1300 ms (aviso en vivo)`.
+En desarrollo, cada firma escribe cuánto tardó: `21:04:05 [tiempo] envío 420 ms, confirmación 1300 ms (aviso en vivo)`. Medido en teléfono: envío 1.2 segundos y confirmación 0.67 por el aviso en vivo.
 
 ## Para la demo
 
-El RPC público sigue siendo compartido con todo el mundo. Para grabar el video o presentar, usar un RPC propio de devnet y cambiar `EXPO_PUBLIC_RPC_URL` y `EXPO_PUBLIC_WS_URL`. Esas variables se compilan dentro de la app: cualquier clave que lleve la URL queda a la vista de quien abra el APK.
+La app está ajustada para caber en el RPC público con dos teléfonos en la misma red, pero con poco margen: cualquier otro programa de esa red que use el mismo RPC gasta del mismo límite. Para grabar el video o presentar, usar un RPC propio de devnet y cambiar `EXPO_PUBLIC_RPC_URL` y `EXPO_PUBLIC_WS_URL`. Con un RPC de límites más altos conviene subir los números de `rpc.ts`. Esas variables se compilan dentro de la app: cualquier clave que lleve la URL queda a la vista de quien abra el APK.
 
 ## Cómo ver los rechazos
 
 En un build de desarrollo, cada 429 escribe una línea en la consola del servidor de desarrollo:
 
 ```
-[rpc] 429 en getProgramAccounts (intento 1), espero 8000 ms
+21:04:05 [rpc] 429 en getMultipleAccounts (intento 1), la fila espera 12500 ms
 ```
+
+Para medir los límites desde una computadora en la misma red: pedir `getHealth` con `curl -D -` y leer las cabeceras `x-ratelimit-*`.
 
 ## Pruebas
 
-- `anchor/tests/rateLimit.test.ts` cubre la fila con un reloj manual: espaciado, máximo en vuelo, prioridad, reintentos, `Retry-After`, rendición y fallo de red.
-- `anchor/tests/confirm.test.ts` cubre la confirmación con un reloj manual: consulta, consulta que falla, fallo de la cadena, aviso en vivo que gana a una consulta atorada, sin conexión en vivo, y tiempo agotado.
+- `anchor/tests/rateLimit.test.ts` cubre la fila con un reloj manual: espaciado, máximo en vuelo, prioridad, presupuesto de fondo y urgente por ventana, castigo tras un `429` (nada sale, lo urgente pasa primero al terminar), `Retry-After`, rendición y fallo de red.
+- `anchor/tests/confirm.test.ts` cubre la confirmación con un reloj manual: consulta, consulta que falla, fallo de la cadena, aviso en vivo que gana a una consulta atorada, sin conexión en vivo, y tiempo agotado. También los textos del botón y la edad máxima del blockhash.
 - `anchor/tests/vaultExpectations.test.ts` cubre lo que la app ya sabe de la bóveda: lectura atrasada, lectura que coincide, caducidad, otras bóvedas y la corrección por el aviso en vivo.
 - `anchor/tests/discovery.test.ts` cubre la lista de direcciones conocidas, los ids de solicitud a leer y el aviso al protegido.
 

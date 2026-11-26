@@ -17,6 +17,8 @@ import { useSession } from "./session";
 const POLL = 10_000;
 // The history costs one call per transaction it has not seen yet: slower.
 const HISTORY_POLL = 40_000;
+// While part of the history is still unread: the next piece.
+const HISTORY_FILL = 6_000;
 
 // The three queries that hold vaults, by key prefix.
 const VAULT_QUERIES = ["vaults-by-guardian", "vault-by-protegido", "vault"] as const;
@@ -75,7 +77,13 @@ export function useRequests(vault: string | null | undefined) {
 }
 
 export function useHistory(vault: string | null | undefined) {
-  return useQuery({ queryKey: ["history", vault], queryFn: () => vaultReader.history(vault!), enabled: !!vault, refetchInterval: HISTORY_POLL });
+  return useQuery({
+    queryKey: ["history", vault],
+    queryFn: () => vaultReader.history(vault!),
+    enabled: !!vault,
+    // The first load comes in pieces (the RPC limits how many transactions can be read at once).
+    refetchInterval: () => (vault && vaultReader.historyMissing(vault) > 0 ? HISTORY_FILL : HISTORY_POLL),
+  });
 }
 
 export function useSol(address: string | null | undefined) {
@@ -107,7 +115,8 @@ export function useVaultLive(vault: string | null | undefined) {
         vault,
         () => {
           if (timer) clearTimeout(timer);
-          timer = setTimeout(() => qc.invalidateQueries(), 800);
+          // Reads already on their way are kept (see useAction): no duplicates.
+          timer = setTimeout(() => qc.invalidateQueries(undefined, { cancelRefetch: false }), 800);
         },
         (fields) => showVaultChange(qc, vault, fields, AFTER_PUSH_MS),
       );

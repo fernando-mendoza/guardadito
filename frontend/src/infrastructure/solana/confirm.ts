@@ -23,8 +23,9 @@ export type ConfirmDeps = {
 
 export const CONFIRM_TIMEOUT_MESSAGE = "No pudimos confirmar todavía. Revisa el saldo en unos segundos antes de repetir.";
 
-// A confirmation usually lands 1 to 3 seconds after sending: ask often at first, then slow down.
-export const defaultInterval = (elapsedMs: number): number => (elapsedMs < 6_000 ? 500 : 1_500);
+// A confirmation usually lands 1 to 3 seconds after sending, and the websocket usually tells first.
+// The public RPC allows 10 getSignatureStatuses per 10 seconds per IP address (docs/rpc.md).
+export const defaultInterval = (elapsedMs: number): number => (elapsedMs < 9_000 ? 1_500 : 2_500);
 
 const failed = (err: unknown) => new Error(`Transaction failed: ${JSON.stringify(err)}`);
 

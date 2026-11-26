@@ -3,7 +3,7 @@ import React, { useSyncExternalStore } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 
-import { stageLabel, txProgress } from "@/src/application/txProgress";
+import { txProgress } from "@/src/application/txProgress";
 import { fonts, radius, space, useTheme } from "@/src/theme";
 
 import { AppText } from "./AppText";
@@ -46,7 +46,7 @@ export function BigButton({
   const p = palette[variant];
   const isDisabled = disabled || loading;
   // While a signature is in progress the loading button says which step it is on.
-  const stage = useSyncExternalStore(txProgress.subscribe, txProgress.get, txProgress.get);
+  const stage = useSyncExternalStore(txProgress.subscribe, txProgress.label, txProgress.label);
 
   return (
     <Animated.View style={[anim, style]}>
@@ -70,7 +70,7 @@ export function BigButton({
             <ActivityIndicator color={p.fg} />
             {stage ? (
               <AppText testID={`${testID}-stage`} variant="label" color={p.fg} style={styles.label} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                {stageLabel(stage)}
+                {stage}
               </AppText>
             ) : null}
           </View>

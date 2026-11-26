@@ -6,18 +6,42 @@ Código: `frontend/src/infrastructure/signers/mwa.ts` y `mwaGuardianSigner.ts`.
 
 ## Flujo de una firma
 
-Cada firma abre **una sesión** con la wallet y hace tres cosas dentro de ella:
+1. **Antes de abrir la wallet**, la app pide el blockhash y arma la transacción. El botón dice "Preparando…". Si la red no responde, el error sale aquí, dentro de la app, y la wallet no se abre.
+2. La app abre **una sesión** con la wallet y dentro de ella solo hace dos llamadas:
+   - `authorize`: la wallet muestra "Connect" (o nada, si acepta un permiso guardado).
+   - `signTransactions`: la wallet muestra "Confirm transaction" y devuelve la transacción firmada.
+3. Ya de vuelta en la app, se guarda el permiso, se envía la transacción con el RPC propio (`sendSignedTx`) y se espera la confirmación.
 
-1. `authorize`: la wallet muestra "Connect" (o nada, si acepta un permiso guardado).
-2. La app arma la transacción **en ese momento**, con un blockhash recién pedido.
-3. `signTransactions`: la wallet muestra "Confirm transaction" y devuelve la transacción firmada.
+Código: `infrastructure/signers/mwaGuardianSigner.ts` (pasos 1 y 3) y `infrastructure/signers/mwa.ts` (paso 2).
 
-Después la app envía la transacción con su propio RPC (`sendSignedTx`) y espera la confirmación.
+### Regla: dentro de la sesión no se espera nada que no sea la wallet
 
-Dos decisiones que no son obvias:
+Dentro de la sesión no se consulta la red, no se guarda nada en el teléfono y no se usa ningún temporizador. Solo llamadas a la wallet.
 
-- **El blockhash se pide después de autorizar.** Un blockhash vive cerca de 60 segundos. Si la transacción se arma antes de abrir la wallet, caduca mientras la persona desbloquea y conecta, y el envío falla con `Blockhash not found`.
-- **La wallet firma y la app envía.** Así la red es siempre la de la app y un fallo trae los logs del programa. `signTransactions` es opcional en MWA 2.0; ver "Pendiente".
+Por qué (visto en teléfono y comprobado en el código de las librerías):
+
+- Mientras la wallet está al frente, la actividad de la app está en pausa. React Native no ejecuta los temporizadores de una app en pausa (`JavaTimerManager`: al pausar quita la llamada por cuadro, y `doFrame` no hace nada si está en pausa y no hay una tarea en segundo plano). Un `setTimeout` puesto en ese momento no corre hasta que la persona vuelve a la app.
+- La librería de MWA arranca una tarea en segundo plano al abrir la sesión, que mantendría vivos los temporizadores, pero su función en JavaScript termina al instante y la tarea se cierra enseguida. En la práctica no los mantiene.
+- Las llamadas a la wallet sí tienen límite: la librería nativa corta cada una a los 90 segundos y la asociación a los 10.
+
+El fallo que originó la regla: la app pedía el blockhash **después** de `authorize`. El RPC rechazó esa petición (`429`), el reintento esperaba un temporizador, y el temporizador no corría. Phantom se quedó abierta después de "Connect", sin nada que firmar, hasta que la persona volvió a la app; ahí corrieron los reintentos, fallaron y salió "La red está ocupada". Lo mismo podía pasar sin `429`: la fila de peticiones también espera con un temporizador entre una petición y otra.
+
+En desarrollo, cada sesión mide esto en el teléfono: si un temporizador de 250 ms tarda más de un segundo, la consola escribe `[mwa] reloj: un temporizador de 250 ms tardó … ms`.
+
+### El blockhash se pide antes y tiene edad máxima
+
+Un blockhash vive cerca de 60 segundos. Como ahora se pide antes de abrir la wallet, el tiempo que la persona pasa en "Connect" y "Confirm" corre contra ese minuto.
+
+- Si al terminar `authorize` el blockhash tiene más de 45 segundos, la app no pide la firma: cierra la sesión y dice "Pasó mucho tiempo antes de firmar. Inténtalo de nuevo." (`infrastructure/solana/blockhashAge.ts`).
+- Si caduca después de firmar, el envío falla con `Blockhash not found` y el mensaje es "Tardó demasiado. Intenta de nuevo.". La transacción caducada no se puede cobrar después.
+
+En las pruebas, "Connect" más "Confirm" tomaron menos de 15 segundos. Con `assetlinks.json` publicado será un solo toque.
+
+Una versión anterior de este documento decía lo contrario ("el blockhash se pide después de autorizar"). Se cambió porque aquella vez la demora venía de sesiones fallidas y repetidas, no de la persona, y porque una petición de red dentro de la sesión puede dejar la wallet colgada.
+
+### La wallet firma y la app envía
+
+Así la red es siempre la de la app y un fallo trae los logs del programa. `signTransactions` es opcional en MWA 2.0; ver "Pendiente".
 
 ## Verificación de identidad (Digital Asset Links)
 
@@ -79,6 +103,8 @@ La traducción vive en `frontend/src/domain/errors.ts` (`translateError`) y est�
 | `-3/sign request declined` | Rechazó firmar, o la wallet no aceptó la identidad | "Cancelaste la firma." |
 | `java.util.concurrent.CancellationException` | La sesión se cerró sin respuesta | "La wallet se cerró antes de firmar. Intenta de nuevo." |
 | `Blockhash not found` | La transacción caducó antes de enviarse | "Tardó demasiado. Intenta de nuevo." |
+| (no llega a la wallet) | El blockhash ya tenía más de 45 segundos al terminar "Connect" | "Pasó mucho tiempo antes de firmar. Inténtalo de nuevo." |
+| `429` al preparar | El RPC rechazó el blockhash tres veces seguidas; la wallet no se abrió | "La red está ocupada. Espera unos segundos e intenta de nuevo." |
 
 ## Cómo diagnosticar un fallo
 
@@ -87,6 +113,10 @@ La app nunca muestra el error crudo a la persona. En un build de desarrollo lo e
 - `[tx:<rol>] …`: el error real de un envío, con nombre, código y logs del programa.
 - `[action:<rol>] …`: un error que no pasó por el envío.
 - `[mwa] …`: qué paso de la sesión con la wallet falló.
+- `[mwa] sesión: autorizar X ms, firmar Y ms`: cuánto tardó la persona en cada pantalla de la wallet.
+- `[mwa] reloj: …`: confirma en ese teléfono que los temporizadores se detienen con la wallet al frente.
+
+Todas las líneas llevan la hora (`21:04:05 [rpc] …`): el orden entre dos líneas es lo que separa la causa de la consecuencia.
 
 El servidor de desarrollo (`pnpm start --dev-client`) imprime esas líneas en la máquina de quien desarrolla. Los cambios de TypeScript llegan al teléfono con recarga en vivo: no hace falta generar otro APK para probar un arreglo.
 
@@ -97,6 +127,7 @@ Después de un intento, conviene confirmar en la cadena si la transacción lleg�
 - Probar `signTransactions` con Solflare y con la wallet de un Seeker. Si alguna no lo ofrece, usar `signAndSendTransactions` como alternativa (es la petición obligatoria de MWA 2.0).
 - Probar el caso con `assetlinks.json` válido.
 - `signAndSendTransactions` no llegó a probarse en una sesión sana.
+- Probar en teléfono el flujo nuevo (blockhash antes de abrir la wallet), incluido tardar más de 45 segundos en "Connect".
 
 ## Diferencia con el TDD
 

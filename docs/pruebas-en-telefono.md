@@ -72,6 +72,8 @@ Cada fila es un fallo visto en teléfono. "Probado" dice si el arreglo se volvi�
 | 11 | "Activar ya" en dos líneas | Dos palabras en un botón de medio ancho | El botón dice "Activar" | Sí | `pending.tsx` |
 | 12 | Al cancelar un contacto, el botón se quedó girando varios segundos cuando la cancelación ya estaba en la cadena | La consulta de confirmación recibió un `429` y la fila esperó 8 segundos antes de repetirla | La confirmación llega por dos vías y gana la primera (consulta o aviso en vivo); lo urgente espera como máximo 1 segundo tras un `429`; el botón dice en qué paso va | Sí, al congelar: la firma se confirmó en 0.67 segundos por el aviso en vivo mientras la consulta recibía un `429`. Los textos del botón no se confirmaron a la vista | `rpc.md` |
 | 13 | Después de congelar, el teléfono del guardián siguió mostrando "Congelar ahora" y la bóveda en verde; el del protegido ya mostraba la pausa | La pantalla esperaba a la siguiente lectura y el RPC la rechazó (`429`, espera de 8 segundos) | La pantalla cambia al confirmarse la firma, con lo que la app ya sabe. El aviso en vivo de la cuenta de la bóveda trae su estado nuevo y se usa sin leer. Una lectura atrasada no deshace el cambio | **No** | `rpc.md` |
+| 14 | Varias veces: después de tocar "Connect", Phantom se quedó abierta sin pedir la firma. Al volver a la app salió "La red está ocupada" | Tres causas encadenadas. (1) La app gastaba más peticiones de las que el RPC público permite por red (unas 35 cada 10 segundos) y el RPC castiga con 10 a 13 segundos de rechazo total. (2) El blockhash se pedía dentro de la sesión con la wallet, y esa petición cayó en el castigo. (3) El reintento esperaba un temporizador, y los temporizadores no corren mientras la wallet está al frente | La transacción se prepara antes de abrir la wallet; dentro de la sesión solo hay llamadas a la wallet. La fila de peticiones respeta el límite medido y espera el castigo completo en vez de insistir. El botón dice "Preparando…" y "Red ocupada, espera…" | **No** | `wallet-mwa.md`, `rpc.md` |
+| 15 | (No se vio; se encontró al medir) El historial pedía una transacción por petición y el RPC solo permite 10 lecturas de transacción cada 10 segundos | Abrir el historial en los dos teléfonos habría disparado el castigo | El historial llega de 5 en 5, en una petición, cada 6 segundos mientras falte | **No** | `rpc.md` |
 
 ## Observado y sin arreglar
 
@@ -83,18 +85,21 @@ Cada fila es un fallo visto en teléfono. "Probado" dice si el arreglo se volvi�
 | La conexión en vivo con el RPC público se cae a ratos (`ws error`) | Cuando está arriba sí avisa: los dos teléfonos recibieron el evento de la cancelación del paso 8. El refresco cada 10 segundos cubre las caídas. En desarrollo el recuadro rojo de ese error ya no sale en pantalla; la línea sigue en la consola del servidor |
 | El diálogo de huella del sistema tapa parte de la pantalla | Es el diálogo de Android; esperado |
 | Cuando el aviso en vivo confirma una firma, la consulta que quedó en la fila se reintenta hasta 3 veces más | Son peticiones de sobra justo cuando la pantalla refresca. No tiene efecto visible; queda como mejora |
-| Ráfagas de `429` en las lecturas de fondo justo después de una firma | Los dos teléfonos refrescan todo a la vez y comparten el límite por IP. Con el RPC público no hay más margen; para la demo, un RPC propio |
+| El recuadro "ws error" y la conexión en vivo que se cae | El RPC público acepta 5 conexiones en vivo por red. En desarrollo, cada recarga de código podía dejar una abierta; ya se cierra la anterior. Si vuelve a pasar: cerrar la app por completo en los dos teléfonos y abrirla |
+| Si la persona tarda más de 45 segundos en "Connect", la app no pide la firma y dice "Pasó mucho tiempo antes de firmar" | El blockhash se pide antes de abrir la wallet y vive cerca de un minuto. Es preferible a una wallet colgada. Con `assetlinks.json` será un solo toque |
 | El aviso al protegido solo llega con la app abierta | Una notificación con la app cerrada necesita un módulo nativo y otro APK; fuera del MVP |
 
 ## Falta probar
 
-1. El arreglo 13 en teléfono: al congelar y al descongelar, la pantalla del guardián cambia al momento.
-2. Ver en el botón los textos "Esperando tu wallet…", "Enviando…" y "Confirmando…".
-3. Pasos 5 y 10 del guion.
-4. Firma del guardián con Solflare y con la wallet de un Seeker.
-5. El caso con `assetlinks.json` publicado: sin avisos y un toque por firma.
-6. El monedero con Pollar.
-7. Un RPC propio de devnet en vez del público.
+1. El arreglo 14 en teléfono: varias firmas seguidas del guardián sin que la wallet se quede abierta, y la línea `[mwa] reloj` en la consola.
+2. El arreglo 13: al congelar y al descongelar, la pantalla del guardián cambia al momento.
+3. Ver en el botón los textos "Preparando…", "Esperando tu wallet…", "Enviando…" y "Confirmando…".
+4. El historial completo en los dos teléfonos a la vez (arreglo 15).
+5. Pasos 5 y 10 del guion.
+6. Firma del guardián con Solflare y con la wallet de un Seeker.
+7. El caso con `assetlinks.json` publicado: sin avisos y un toque por firma.
+8. El monedero con Pollar.
+9. Un RPC propio de devnet en vez del público.
 
 ## Cómo repetir la prueba
 
@@ -104,6 +109,7 @@ Cada fila es un fallo visto en teléfono. "Probado" dice si el arreglo se volvi�
 4. Seguir el guion del PRD §9, con el modo demo activado al crear la bóveda.
 5. Después de cada paso, consultar la cadena como dice "Cómo se comprobó cada paso".
 6. Si algo falla, buscar en la consola del servidor las líneas `[tx:…]`, `[action:…]`, `[mwa]`, `[rpc]` y `[live]`. El mensaje de la pantalla no dice la causa.
+7. Después de cambiar código de la conexión con la red, cerrar la app por completo en los dos teléfonos y volver a abrirla.
 
 ## Qué registra la consola en desarrollo
 
@@ -112,8 +118,10 @@ Cada fila es un fallo visto en teléfono. "Probado" dice si el arreglo se volvi�
 | `[tx:<rol>] …` | Error real de un envío: nombre, código y logs del programa | `application/usecases/shared.ts` |
 | `[action:<rol>] …` | Error de una acción que no pasó por el envío | `presentation/hooks/useAction.ts` |
 | `[mwa] …` | Paso de la sesión con la wallet que falló | `infrastructure/signers/mwa.ts` |
-| `[rpc] 429 en <método> (intento N), espero X ms` | El RPC rechazó una petición y la fila la reintenta | `infrastructure/solana/rpc.ts` |
+| `[rpc] 429 en <método> (intento N), la fila espera X ms` | El RPC rechazó una petición: toda la fila espera el castigo y después la repite | `infrastructure/solana/rpc.ts` |
+| `[mwa] sesión: autorizar X ms, firmar Y ms` | Cuánto tardó cada pantalla de la wallet | `infrastructure/signers/mwa.ts` |
+| `[mwa] reloj: un temporizador de 250 ms tardó X ms` | Los temporizadores estuvieron detenidos con la wallet al frente (esperado; ver `wallet-mwa.md`) | `infrastructure/signers/mwa.ts` |
 | `[live] <eventos>` | Llegó un cambio de la bóveda por la conexión en vivo | `infrastructure/solana/vaultGateway.ts` |
 | `[tiempo] envío X ms, confirmación Y ms (aviso en vivo o consulta)` | Cuánto tardó cada parte de una firma y qué vía la confirmó | `infrastructure/solana/tx.ts` |
 
-Nada de esto se escribe en un build que no sea de desarrollo.
+Cada línea empieza con la hora (`21:04:05 [rpc] …`). Nada de esto se escribe en un build que no sea de desarrollo.

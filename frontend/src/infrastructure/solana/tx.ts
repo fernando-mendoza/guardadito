@@ -2,6 +2,7 @@ import { PublicKey, Transaction, TransactionInstruction } from "@solana/web3.js"
 import { Buffer } from "buffer";
 
 import { txProgress } from "@/src/application/txProgress";
+import { devLog } from "@/src/utils/devLog";
 import type { Instruction } from "@/src/program";
 
 import { waitForConfirmation } from "./confirm";
@@ -15,11 +16,18 @@ export function toWeb3(ix: Instruction): TransactionInstruction {
   });
 }
 
-export async function buildTx(feePayer: string, ixs: Instruction[]): Promise<Transaction> {
+// The only network read a transaction needs. `readAt` is when its blockhash was read: the
+// transaction stops being valid about a minute later (blockhashAge.ts).
+export async function prepareTx(feePayer: string, ixs: Instruction[]): Promise<{ tx: Transaction; readAt: number }> {
   const { blockhash, lastValidBlockHeight } = await connection().getLatestBlockhash("confirmed");
+  const readAt = Date.now();
   const tx = new Transaction({ feePayer: new PublicKey(feePayer), blockhash, lastValidBlockHeight });
   ixs.forEach((ix) => tx.add(toWeb3(ix)));
-  return tx;
+  return { tx, readAt };
+}
+
+export async function buildTx(feePayer: string, ixs: Instruction[]): Promise<Transaction> {
+  return (await prepareTx(feePayer, ixs)).tx;
 }
 
 function withLogs(e: unknown): Error {
@@ -75,6 +83,6 @@ export async function sendSignedTx(tx: Transaction): Promise<string> {
   const t1 = Date.now();
   txProgress.set("confirming");
   const by = await confirmSignature(signature);
-  if (__DEV__) console.warn(`[tiempo] envío ${t1 - t0} ms, confirmación ${Date.now() - t1} ms (${by === "push" ? "aviso en vivo" : "consulta"})`);
+  devLog("tiempo", `envío ${t1 - t0} ms, confirmación ${Date.now() - t1} ms (${by === "push" ? "aviso en vivo" : "consulta"})`);
   return signature;
 }

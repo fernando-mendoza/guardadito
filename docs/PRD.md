@@ -244,7 +244,9 @@ Formato: **H#**. Cada criterio de aceptación (CA) es verificable en la demo o e
 
 **H20 — Errores comprensibles.** Ningún error muestra un stack trace ni un código crudo. Cada error del programa (TDD §4.5) tiene un mensaje en español para cada rol.
 
-**H20b — Una firma nunca parece trabada.** Mientras una acción con firma está en curso, el botón muestra en qué paso va: "Esperando tu wallet…" o "Esperando tu huella…", "Enviando…" y "Confirmando…". (Agregado tras la prueba en teléfono: un botón que solo gira parece trabado.)
+**H20b — Una firma nunca parece trabada.** Mientras una acción con firma está en curso, el botón muestra en qué paso va: "Preparando…", "Esperando tu wallet…" o "Esperando tu huella…", "Enviando…" y "Confirmando…". Si la red está saturada dice "Red ocupada, espera…". (Agregado tras la prueba en teléfono: un botón que solo gira parece trabado.)
+
+**H20c — La wallet nunca se queda abierta sin nada que firmar.** La app prepara la transacción antes de abrir la wallet. Si la red no responde, el error sale en la app y la wallet no se abre. Si la persona tarda más de 45 segundos en conectar, la app no pide la firma y dice "Pasó mucho tiempo antes de firmar. Inténtalo de nuevo." (Agregado tras la prueba en teléfono: Phantom se quedó abierta después de "Connect".)
 
 **H21 — Sin conexión.** Si no hay red, se muestra "Sin conexión. Reintentando…", la app sigue mostrando el último saldo conocido y deshabilita las acciones.
 
