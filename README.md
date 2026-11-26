@@ -26,8 +26,8 @@ Bóveda familiar con reglas, sobre Solana. Un hijo o hija (el **guardián**) pro
 
 ## Estado
 
-- Programa desplegado en devnet. 74 pruebas automáticas (programa y dominio), sin red.
-- App probada en dos teléfonos Android con Phantom: 8 de los 10 pasos del guion de la demo comprobados en la cadena.
+- Programa desplegado en devnet. 81 pruebas automáticas (programa y dominio), sin red.
+- App probada en dos teléfonos Android con Phantom: 9 de los 10 pasos del guion de la demo comprobados en la cadena.
 - Falta: el resto del guion, el monedero con Pollar, el sitio con `assetlinks.json` y la entrega al dApp Store.
 
 ## Requisitos
@@ -42,7 +42,7 @@ Bóveda familiar con reglas, sobre Solana. Un hijo o hija (el **guardián**) pro
 cd anchor
 ./docker/anchor.sh build      # compila dentro del contenedor
 pnpm install
-pnpm test                     # 74 tests locales, sin red (programa + dominio de la app)
+pnpm test                     # 81 tests locales, sin red (programa + dominio de la app)
 ```
 
 Despliegue en devnet: ver `anchor/DEPLOY.md`.

@@ -1,7 +1,7 @@
 import { PublicKey } from "@solana/web3.js";
 import bs58 from "bs58";
 
-import type { ContactState, RequestState, VaultEvent, VaultReader, VaultState } from "@/src/application/ports";
+import type { ContactState, RequestState, VaultEvent, VaultFields, VaultReader, VaultState } from "@/src/application/ports";
 import {
   ACCOUNT_DISCRIMINATORS,
   decodeContact,
@@ -54,8 +54,7 @@ export function createVaultReader(client: ProgramClient): VaultReader {
     }
   };
 
-  const withBalance = async (address: string, a: VaultAccount): Promise<VaultState> => ({
-    address,
+  const fields = (a: VaultAccount): VaultFields => ({
     guardian: a.guardian,
     protegido: a.protegido,
     monedero: a.monedero,
@@ -69,6 +68,11 @@ export function createVaultReader(client: ProgramClient): VaultReader {
     spentToday: a.spentToday,
     frozenUntil: a.frozenUntil,
     requestCount: a.requestCount,
+  });
+
+  const withBalance = async (address: string, a: VaultAccount): Promise<VaultState> => ({
+    address,
+    ...fields(a),
     balance: await tokenBalance(address, a.mint),
   });
 
@@ -192,7 +196,7 @@ export function createVaultReader(client: ProgramClient): VaultReader {
     tokenBalance,
     accountExists: async (a) => !!(await connection().getAccountInfo(new PublicKey(a), "confirmed")),
 
-    subscribe(vault, onChange) {
+    subscribe(vault, onChange, onVault) {
       const c = connection();
       const ids: number[] = [];
       const changed = (why: string) => {
@@ -200,7 +204,23 @@ export function createVaultReader(client: ProgramClient): VaultReader {
         onChange();
       };
       try {
-        ids.push(c.onAccountChange(new PublicKey(vault), () => changed("cambió la cuenta de la bóveda"), { commitment: "confirmed" }));
+        ids.push(
+          c.onAccountChange(
+            new PublicKey(vault),
+            (info) => {
+              // The notification carries the account: hand it over so the screen does not wait for a read.
+              try {
+                const a = decodeVault(new Uint8Array(info.data));
+                requestCounts.set(vault, a.requestCount);
+                onVault?.(fields(a));
+              } catch {
+                // unreadable account: the refresh below still runs
+              }
+              changed("cambió la cuenta de la bóveda");
+            },
+            { commitment: "confirmed" },
+          ),
+        );
         ids.push(
           c.onLogs(
             programKey,

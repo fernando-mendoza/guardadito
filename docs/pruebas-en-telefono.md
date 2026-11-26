@@ -41,7 +41,7 @@ Los montos son menores que los del guion porque el faucet entrega poco USDC.
 | 6 | B agrega el contacto "Farmacia"; A lo activa | Hecho | Contacto en espera de 2 min; A lo activó desde Pendientes. Después B le pagó 1 USDC: bóveda en 9 |
 | 7 | B pide más; A aprueba | Hecho | Solicitud de 5 USDC con 3 disponibles ese día. A aprobó: bóveda en 4, el contacto recibió 5. El gasto del día no cambió: lo aprobado no consume el tope |
 | 8 | B agrega al estafador; A lo cancela | Hecho | B agregó "Licenciado" (en espera). A lo canceló desde Pendientes 48 segundos después: la cuenta del contacto se cerró y ya no aparece en la lista de B. La bóveda no se movió |
-| 9 | A congela; B ve la pausa | Falta | — |
+| 9 | A congela; B ve la pausa | Hecho | A congeló con una firma. B vio el aviso de pausa con la hora de fin (5 minutos después), "Hoy puedes sacar $0.00" y "Sacar lo del día" deshabilitado. En la cadena: la transacción existe, sin error y finalizada. El teléfono de A tardó en mostrarlo (hallazgo 13) |
 | 10 | A descongela; historial en los dos | Falta | El historial sí mostró los eventos de los pasos anteriores en los dos teléfonos |
 
 Reglas del programa confirmadas en la cadena con dinero de devnet:
@@ -51,6 +51,7 @@ Reglas del programa confirmadas en la cadena con dinero de devnet:
 - El tope diario limita los retiros y los pagos del protegido.
 - Una solicitud aprobada paga por encima del tope y no lo consume.
 - Las dos firmas conviven sobre la misma bóveda: huella en un teléfono, wallet en el otro.
+- El guardián congela la bóveda con una firma y el protegido lo ve en su pantalla.
 
 ## Hallazgos
 
@@ -69,7 +70,8 @@ Cada fila es un fallo visto en teléfono. "Probado" dice si el arreglo se volvi�
 | 9 | Al aprobar, la solicitud siguió en Pendientes cerca de un minuto | Cada refresco escaneaba el programa tres veces (`getProgramAccounts`) y el RPC rechazó los escaneos en cadena | Lecturas por dirección; la tarjeta sale al confirmarse la firma y queda un aviso fijo | Sí, al cancelar un contacto | `rpc.md` |
 | 10 | La mamá no supo que su solicitud se pagó hasta abrir el Historial | No había aviso | Aviso fijo en su inicio, con "Entendido" | Sí | `rpc.md` |
 | 11 | "Activar ya" en dos líneas | Dos palabras en un botón de medio ancho | El botón dice "Activar" | Sí | `pending.tsx` |
-| 12 | Al cancelar un contacto, el botón se quedó girando varios segundos cuando la cancelación ya estaba en la cadena | La consulta de confirmación recibió un `429` y la fila esperó 8 segundos antes de repetirla | La confirmación llega por dos vías y gana la primera (consulta o aviso en vivo); lo urgente espera como máximo 1 segundo tras un `429`; el botón dice en qué paso va | **No** | `rpc.md` |
+| 12 | Al cancelar un contacto, el botón se quedó girando varios segundos cuando la cancelación ya estaba en la cadena | La consulta de confirmación recibió un `429` y la fila esperó 8 segundos antes de repetirla | La confirmación llega por dos vías y gana la primera (consulta o aviso en vivo); lo urgente espera como máximo 1 segundo tras un `429`; el botón dice en qué paso va | Sí, al congelar: la firma se confirmó en 0.67 segundos por el aviso en vivo mientras la consulta recibía un `429`. Los textos del botón no se confirmaron a la vista | `rpc.md` |
+| 13 | Después de congelar, el teléfono del guardián siguió mostrando "Congelar ahora" y la bóveda en verde; el del protegido ya mostraba la pausa | La pantalla esperaba a la siguiente lectura y el RPC la rechazó (`429`, espera de 8 segundos) | La pantalla cambia al confirmarse la firma, con lo que la app ya sabe. El aviso en vivo de la cuenta de la bóveda trae su estado nuevo y se usa sin leer. Una lectura atrasada no deshace el cambio | **No** | `rpc.md` |
 
 ## Observado y sin arreglar
 
@@ -80,16 +82,19 @@ Cada fila es un fallo visto en teléfono. "Probado" dice si el arreglo se volvi�
 | Phantom muestra el USDC de devnet como "Unknown" al firmar | Es de la wallet en devnet; no depende de la app |
 | La conexión en vivo con el RPC público se cae a ratos (`ws error`) | Cuando está arriba sí avisa: los dos teléfonos recibieron el evento de la cancelación del paso 8. El refresco cada 10 segundos cubre las caídas. En desarrollo el recuadro rojo de ese error ya no sale en pantalla; la línea sigue en la consola del servidor |
 | El diálogo de huella del sistema tapa parte de la pantalla | Es el diálogo de Android; esperado |
+| Cuando el aviso en vivo confirma una firma, la consulta que quedó en la fila se reintenta hasta 3 veces más | Son peticiones de sobra justo cuando la pantalla refresca. No tiene efecto visible; queda como mejora |
+| Ráfagas de `429` en las lecturas de fondo justo después de una firma | Los dos teléfonos refrescan todo a la vez y comparten el límite por IP. Con el RPC público no hay más margen; para la demo, un RPC propio |
 | El aviso al protegido solo llega con la app abierta | Una notificación con la app cerrada necesita un módulo nativo y otro APK; fuera del MVP |
 
 ## Falta probar
 
-1. El arreglo 12 en teléfono: que el botón diga el paso y no se quede girando.
-2. Pasos 5, 9 y 10 del guion.
-3. Firma del guardián con Solflare y con la wallet de un Seeker.
-4. El caso con `assetlinks.json` publicado: sin avisos y un toque por firma.
-5. El monedero con Pollar.
-6. Un RPC propio de devnet en vez del público.
+1. El arreglo 13 en teléfono: al congelar y al descongelar, la pantalla del guardián cambia al momento.
+2. Ver en el botón los textos "Esperando tu wallet…", "Enviando…" y "Confirmando…".
+3. Pasos 5 y 10 del guion.
+4. Firma del guardián con Solflare y con la wallet de un Seeker.
+5. El caso con `assetlinks.json` publicado: sin avisos y un toque por firma.
+6. El monedero con Pollar.
+7. Un RPC propio de devnet en vez del público.
 
 ## Cómo repetir la prueba
 

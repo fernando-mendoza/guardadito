@@ -226,6 +226,7 @@ Formato: **H#**. Cada criterio de aceptación (CA) es verificable en la demo o e
 - CA1: botón rojo grande en la pantalla principal: **"Congelar ahora"**, con confirmación ("Nada saldrá de la bóveda por 7 días o hasta que la descongeles").
 - CA2: una firma. La mamá ve el aviso de H7-CA2 en ≤ 15 s.
 - CA3: si ya está congelada, el botón cambia a "Descongelar".
+- CA4: al confirmarse la firma, la pantalla del guardián muestra el estado nuevo (bóveda congelada o no) sin esperar a la siguiente consulta.
 
 **H16 — Contacto de confianza.** Como guardián, quiero agregar un contacto que se active al instante (por ejemplo, el doctor).
 - CA1: mismo formulario que H10; queda activo de inmediato.

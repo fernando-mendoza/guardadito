@@ -45,9 +45,19 @@ export async function confirmSignature(signature: string, timeoutMs = 60_000): P
       return { err: st.err, confirmed: st.confirmationStatus === "confirmed" || st.confirmationStatus === "finalized" };
     },
     listen: (onResult) => {
-      const id = c.onSignature(signature, (res) => onResult(res.err), "confirmed");
+      // The connection drops a signature subscription by itself once it fires: removing it again
+      // only logs a warning.
+      let fired = false;
+      const id = c.onSignature(
+        signature,
+        (res) => {
+          fired = true;
+          onResult(res.err);
+        },
+        "confirmed",
+      );
       return () => {
-        c.removeSignatureListener(id).catch(() => {});
+        if (!fired) c.removeSignatureListener(id).catch(() => {});
       };
     },
   });

@@ -2,7 +2,7 @@
 
 Cómo consulta la app a la red y qué pasa cuando el servidor rechaza peticiones. Lo marcado como "medido" se observó con dos teléfonos en la misma red contra el RPC público de devnet (noviembre de 2026).
 
-Código: `frontend/src/infrastructure/solana/rpc.ts`, `rateLimit.ts`, `discovery.ts`, `vaultGateway.ts`, `confirm.ts` y `tx.ts`.
+Código: `frontend/src/infrastructure/solana/rpc.ts`, `rateLimit.ts`, `discovery.ts`, `vaultGateway.ts`, `confirm.ts` y `tx.ts`; `frontend/src/application/vaultExpectations.ts`.
 
 ## El problema (medido)
 
@@ -74,7 +74,19 @@ Después de una firma, la app muestra el resultado con lo que ya sabe:
 
 - **Guardián, "Pendientes"**: la tarjeta desaparece al confirmarse la transacción y queda un aviso verde fijo con lo que hizo ("Aprobaste 5.00 USDC para Farmacia. El dinero ya salió de la bóveda."). El aviso se quita al salir de la pestaña.
 - **Protegido, inicio**: cuando el guardián responde una solicitud aparece un aviso fijo ("Tu hijo/a aprobó tu solicitud. Ya se le pagaron $5.00 a Farmacia.") con el botón "Entendido". Lo ya visto se recuerda en el teléfono; solo se avisan respuestas de las últimas 24 horas.
+- **Guardián, inicio**: al confirmarse "Congelar ahora" o "Descongelar", la bóveda cambia de color y el botón cambia en ese momento.
+- **Los dos teléfonos**: el aviso en vivo de la cuenta de la bóveda trae su estado nuevo (pausa, gasto del día, reglas). La app lo pone en pantalla sin hacer una lectura.
 - Tras cada acción propia la app refresca dos veces, al momento y 2.5 segundos después: el RPC son varios servidores y el primero en responder puede no tener todavía la transacción.
+
+Cuarto problema (medido): el guardián congeló la bóveda, la firma se confirmó en menos de un segundo, y su pantalla siguió mostrando "Congelar ahora". Las lecturas de después recibieron `429` y esperaron 8 segundos. El teléfono del protegido, que recibió el aviso en vivo, mostró la pausa antes.
+
+Una lectura atrasada no deshace lo que la app ya mostró (`vaultExpectations.ts`):
+
+- Después de una firma propia la app recuerda 15 segundos qué campos de la bóveda cambió. Después de un aviso en vivo, 5 segundos.
+- Si en ese plazo llega una lectura que no coincide, la app la toma por atrasada y conserva esos campos. El resto de la lectura (el saldo, por ejemplo) sí se usa.
+- En cuanto una lectura coincide, las siguientes pasan sin tocar. Pasado el plazo manda la red.
+
+`showVaultChange` en `presentation/hooks/queries.ts` hace las dos cosas: ajusta la caché de las consultas de bóveda y registra lo esperado.
 
 El aviso al protegido depende de que su teléfono consulte la red: llega en unos 10 segundos con la app abierta. No hay notificaciones con la app cerrada.
 
@@ -109,6 +121,7 @@ En un build de desarrollo, cada 429 escribe una línea en la consola del servido
 
 - `anchor/tests/rateLimit.test.ts` cubre la fila con un reloj manual: espaciado, máximo en vuelo, prioridad, reintentos, `Retry-After`, rendición y fallo de red.
 - `anchor/tests/confirm.test.ts` cubre la confirmación con un reloj manual: consulta, consulta que falla, fallo de la cadena, aviso en vivo que gana a una consulta atorada, sin conexión en vivo, y tiempo agotado.
+- `anchor/tests/vaultExpectations.test.ts` cubre lo que la app ya sabe de la bóveda: lectura atrasada, lectura que coincide, caducidad, otras bóvedas y la corrección por el aviso en vivo.
 - `anchor/tests/discovery.test.ts` cubre la lista de direcciones conocidas, los ids de solicitud a leer y el aviso al protegido.
 
 La lectura por dirección contra la red no tiene prueba automática: se comprobó a mano en devnet que la bóveda, una solicitud y un contacto se leen y decodifican con las direcciones derivadas.

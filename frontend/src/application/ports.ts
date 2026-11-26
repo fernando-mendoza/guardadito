@@ -21,6 +21,9 @@ export interface VaultState {
   balance: bigint;
 }
 
+// The vault account itself, without its address and without the token balance (a separate account).
+export type VaultFields = Omit<VaultState, "address" | "balance">;
+
 export interface ContactState {
   address: Address;
   pda: Address;
@@ -53,7 +56,8 @@ export interface VaultReader {
   solBalance(a: Address): Promise<bigint>;
   tokenBalance(owner: Address, mint: Address): Promise<bigint>;
   accountExists(a: Address): Promise<boolean>;
-  subscribe(vault: Address, onChange: () => void): () => void;
+  // `onVault` receives the vault account as the network pushes it: the new state without a read.
+  subscribe(vault: Address, onChange: () => void, onVault?: (fields: VaultFields) => void): () => void;
   // The reader lists vaults and contacts from addresses it already knows. These tell it about an
   // account the app just created, or force it to look for new ones.
   noteVault(guardian: Address, vault: Address): void;

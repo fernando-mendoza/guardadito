@@ -1,5 +1,6 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
 import * as Clipboard from "expo-clipboard";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
@@ -23,7 +24,7 @@ import { Screen } from "@/src/presentation/components/Screen";
 import { HeaderIcon, ScreenHeader } from "@/src/presentation/components/ScreenHeader";
 import { useToast } from "@/src/presentation/components/Toast";
 import { durationLabel, formatDateTime } from "@/src/presentation/format";
-import { useGuardianDeps, useNow, useSol, useToken } from "@/src/presentation/hooks/queries";
+import { showVaultChange, useGuardianDeps, useNow, useSol, useToken } from "@/src/presentation/hooks/queries";
 import { useGuardianVault } from "@/src/presentation/hooks/roles";
 import { useSession } from "@/src/presentation/hooks/session";
 import { useAction } from "@/src/presentation/hooks/useAction";
@@ -41,6 +42,13 @@ export default function GuardianHome() {
   const { busy, run } = useAction("guardian");
   const [sheet, setSheet] = useState(false);
   const now = useNow(10_000);
+  const qc = useQueryClient();
+
+  // The signature is confirmed: show the result now, without waiting for the next read (docs/rpc.md).
+  const setFrozen = async (target: VaultState, on: boolean) => {
+    const sig = await run(() => (on ? freeze(deps, { vault: target }) : unfreeze(deps, { vault: target })), on ? "Bóveda congelada." : "La bóveda ya no está congelada.");
+    if (sig) showVaultChange(qc, target.address, { frozenUntil: on ? deps.clock.now() + target.freezeSecs : 0n });
+  };
 
   if (vaultsQ.isLoading) return <Loading testID="guardian-loading" />;
   const frozen = vault ? isFrozen(now, vault.frozenUntil) : false;
@@ -67,7 +75,7 @@ export default function GuardianHome() {
       footer={
         vault ? (
           frozen ? (
-            <BigButton testID="unfreeze-button" label="Descongelar" icon="play-circle" variant="secondary" loading={busy} disabled={offline} onPress={() => run(() => unfreeze(deps, { vault }), "La bóveda ya no está congelada.")} />
+            <BigButton testID="unfreeze-button" label="Descongelar" icon="play-circle" variant="secondary" loading={busy} disabled={offline} onPress={() => setFrozen(vault, false)} />
           ) : (
             <BigButton testID="freeze-button" label="Congelar ahora" icon="snow" variant="danger" disabled={offline} onPress={() => setSheet(true)} />
           )
@@ -108,7 +116,7 @@ export default function GuardianHome() {
             busy={busy}
             onCancel={() => setSheet(false)}
             onConfirm={async () => {
-              await run(() => freeze(deps, { vault }), "Bóveda congelada.");
+              await setFrozen(vault, true);
               setSheet(false);
             }}
           />

@@ -656,7 +656,8 @@ export interface VaultReader {
   solBalance(a: Address): Promise<bigint>;
   tokenBalance(owner: Address, mint: Address): Promise<bigint>;
   accountExists(a: Address): Promise<boolean>;
-  subscribe(vault: Address, onChange: () => void): () => void; // cuenta de la bóveda + logs del programa, filtrados por bóveda
+  // cuenta de la bóveda + logs del programa, filtrados por bóveda; onVault recibe la cuenta que trae el aviso
+  subscribe(vault: Address, onChange: () => void, onVault?: (fields: VaultFields) => void): () => void;
   noteVault(guardian: Address, vault: Address): void;      // la app acaba de crear esta bóveda
   noteContact(vault: Address, address: Address): void;     // la app acaba de agregar (o vio agregar) este contacto
   rescan(): void;                                          // olvidar las direcciones conocidas y volver a escanear
@@ -746,8 +747,9 @@ const sigBytes = await signAndSendTransactionMessageWithSigners(message);
   - `['sol', addr]`;
   - `['token', owner, mint]`.
 - `refetchInterval`: **10 s** con la app en primer plano; se pausa en segundo plano (`focusManager` + `AppState`). El historial refresca cada 40 s.
-- **Además:** `VaultReader.subscribe` por websocket invalida las queries al instante. Si el websocket falla, queda el polling. Hay una sola suscripción por bóveda para toda la app.
+- **Además:** `VaultReader.subscribe` por websocket invalida las queries al instante. Si el websocket falla, queda el polling. Hay una sola suscripción por bóveda para toda la app. El aviso de la cuenta de la bóveda trae su estado nuevo y va a la caché sin leer.
 - Después de toda transacción propia: `invalidateQueries`, dos veces (al momento y 2.5 s después).
+- Congelar y descongelar ajustan la caché al confirmarse (`showVaultChange`); una lectura atrasada no deshace el cambio (`application/vaultExpectations.ts`, `docs/rpc.md`).
 - **Lecturas por dirección.** Un refresco no escanea el programa (`getProgramAccounts`): lee las cuentas con `getMultipleAccounts`. El RPC público rechaza los escaneos. Detalle y medición en `docs/rpc.md`.
 - **Resultado inmediato.** Después de una firma, la pantalla muestra el resultado con lo que ya sabe (ajusta la caché de react-query y deja un aviso fijo); no espera a la siguiente consulta.
 - **Confirmación de una firma:** consulta `getSignatureStatuses` y aviso en vivo de la firma a la vez; gana la primera (`docs/rpc.md`). El paso en curso se publica en `application/txProgress.ts` y lo muestra el botón.
