@@ -87,18 +87,24 @@ export function decodeEvent(bytes: Uint8Array): DecodedEvent | null {
   return { name, data };
 }
 
+const ADDRESS = "[1-9A-HJ-NP-Za-km-z]{32,44}";
+const INVOKE_LINE = new RegExp(`^Program (${ADDRESS}) invoke \\[\\d+\\]$`);
+const EXIT_LINE = new RegExp(`^Program ${ADDRESS} (success|failed)`);
+
 // Any program can write a "Program data:" line with our event bytes, and any transaction can
 // name a vault: only the lines written while `programId` is the one running count.
 export function parseEventsFromLogs(logs: string[], programId: string): DecodedEvent[] {
   const out: DecodedEvent[] = [];
   const running: string[] = [];
   for (const line of logs) {
-    const invoke = /^Program (\S+) invoke \[\d+\]$/.exec(line);
+    // The runtime writes these two with a program address. A program's own text arrives as
+    // "Program log: …", which is not an address, so it cannot open or close a frame here.
+    const invoke = INVOKE_LINE.exec(line);
     if (invoke) {
       running.push(invoke[1]);
       continue;
     }
-    if (/^Program \S+ (success|failed)/.test(line)) {
+    if (EXIT_LINE.test(line)) {
       running.pop();
       continue;
     }

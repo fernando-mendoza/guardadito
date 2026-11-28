@@ -26,7 +26,7 @@ Bóveda familiar con reglas, sobre Solana. Un hijo o hija (el **guardián**) pro
 
 ## Estado
 
-- Programa desplegado en devnet: `8dfQbuBEjtueYsf7EFt89oQAR9HCWut6d5jYurGLPDwj`. 89 pruebas automáticas (programa y código puro de la app), sin red.
+- Programa desplegado en devnet: `8dfQbuBEjtueYsf7EFt89oQAR9HCWut6d5jYurGLPDwj`. 98 pruebas automáticas (programa y código puro de la app), sin red.
 - App probada en dos teléfonos Android con Phantom: 8 de los 10 pasos del guion de la demo comprobados en la cadena (`docs/pruebas-en-telefono.md`).
 - **Punto abierto:** en un teléfono Xiaomi con Phantom, la hoja para firmar a veces aparece tarde. Sin causa probada todavía (`docs/wallet-mwa.md`, "Abierto").
 - Falta: los pasos 5 y 10 del guion, probar con otras wallets, el sitio con `assetlinks.json` y la entrega al dApp Store.
@@ -82,7 +82,7 @@ Guardadito is a family vault with rules on Solana (devnet only). A son or daught
 cd anchor
 ./docker/anchor.sh build      # compila dentro del contenedor
 pnpm install
-pnpm test                     # 89 tests locales, sin red (programa + dominio de la app)
+pnpm test                     # 98 tests locales, sin red (programa + dominio de la app)
 ```
 
 Despliegue en devnet: ver `anchor/DEPLOY.md`.

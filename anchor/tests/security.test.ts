@@ -129,4 +129,19 @@ describe("seguridad: la app no confía en lo que cualquiera puede escribir", () 
     const anidado = [`Program ${ajeno} invoke [1]`, `Program ${client.programId} invoke [2]`, `Program ${client.programId} success`, linea, `Program ${ajeno} success`];
     expect(parseEventsFromLogs(anidado, client.programId)).toEqual([]);
   });
+
+  it("H3 el texto que escribe un programa no abre ni cierra marcos al leer el historial", async () => {
+    const h = await Harness.create({ deposit: null });
+    const logs = (await h.ok(h.guardian, [h.depositIx(5n * USDC)])).logs();
+    const linea = logs.find((l) => l.startsWith("Program data: "))!;
+    const id = client.programId;
+    const ajeno = (await generateKeyPairSigner()).address;
+    // Un "Program log: success" dentro de nuestro programa no esconde el evento real.
+    expect(parseEventsFromLogs([`Program ${id} invoke [1]`, "Program log: success", linea, `Program ${id} success`], id).map((e) => e.name)).toEqual(["Deposited"]);
+    // Un "Program log: invoke [1]" tampoco lo esconde.
+    expect(parseEventsFromLogs([`Program ${id} invoke [1]`, "Program log: invoke [1]", linea, `Program ${id} success`], id).map((e) => e.name)).toEqual(["Deposited"]);
+    // Y un programa ajeno no consigue que su línea cuente escribiendo texto con nuestra dirección.
+    const falso = [`Program ${ajeno} invoke [1]`, `Program log: Program ${id} invoke [2]`, linea, `Program ${ajeno} success`];
+    expect(parseEventsFromLogs(falso, id)).toEqual([]);
+  });
 });

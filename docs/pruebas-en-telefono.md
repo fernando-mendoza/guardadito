@@ -95,13 +95,14 @@ Cada fila es un fallo visto en teléfono. "Probado" dice si el arreglo se volvi�
 
 1. **El hallazgo 16**: medir cuántas peticiones hace la wallet sola al abrirse; poner un RPC propio en la app y repetir la firma del guardián. Repetirla también con otra wallet (Solflare, la wallet de un Seeker o la wallet de prueba del emulador).
 2. El arreglo 13: al congelar y al descongelar, la pantalla del guardián cambia al momento.
-3. Ver en el botón los textos "Preparando…", "Esperando tu wallet…", "Enviando…" y "Confirmando…".
-4. El historial completo en los dos teléfonos a la vez (arreglo 15).
-5. Pasos 5 y 10 del guion.
-6. Firma del guardián con Solflare y con la wallet de un Seeker.
-7. El caso con `assetlinks.json` publicado: sin avisos y un toque por firma.
-8. El monedero con Pollar.
-9. Un RPC propio de devnet en vez del público.
+3. **Revisión de seguridad del 28-nov (sin probar en teléfono):** el teléfono del protegido se queda con la bóveda con la que se emparejó (abrir la app del protegido ya emparejada y ver que sigue mostrando su bóveda), y el historial solo cuenta eventos escritos por el programa (abrir Historial en los dos teléfonos y ver los mismos movimientos de antes).
+4. Ver en el botón los textos "Preparando…", "Esperando tu wallet…", "Enviando…" y "Confirmando…".
+5. El historial completo en los dos teléfonos a la vez (arreglo 15).
+6. Pasos 5 y 10 del guion.
+7. Firma del guardián con Solflare y con la wallet de un Seeker.
+8. El caso con `assetlinks.json` publicado: sin avisos y un toque por firma.
+9. El monedero con Pollar.
+10. Un RPC propio de devnet en vez del público.
 
 ## Cómo repetir la prueba
 
