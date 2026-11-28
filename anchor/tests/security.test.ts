@@ -103,6 +103,12 @@ describe("seguridad: la app no confía en lo que cualquiera puede escribir", () 
     // Después el escaneo devuelve primero la falsa: la app sigue en la real.
     scan = falsa;
     expect((await findProtegidoVault(deps, h.protegido.address))!.address).toBe(h.vault);
+    // Una lectura que no encuentra la fijada no abre la puerta a la falsa.
+    const get = deps.reader.get;
+    deps.reader.get = async () => null as unknown as VaultState;
+    await expect(findProtegidoVault(deps, h.protegido.address)).rejects.toThrow();
+    expect(pinned).toBe(h.vault);
+    deps.reader.get = get;
     // Una bóveda fijada que no es de esta llave (otra llave en el teléfono) no se usa.
     pinned = falsa;
     scan = h.vault;
