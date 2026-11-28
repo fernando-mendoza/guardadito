@@ -28,7 +28,8 @@ Bóveda familiar con reglas, sobre Solana. Un hijo o hija (el **guardián**) pro
 
 - Programa desplegado en devnet: `8dfQbuBEjtueYsf7EFt89oQAR9HCWut6d5jYurGLPDwj`. 98 pruebas automáticas (programa y código puro de la app), sin red.
 - App probada en dos teléfonos Android con Phantom: 8 de los 10 pasos del guion de la demo comprobados en la cadena (`docs/pruebas-en-telefono.md`).
-- **Punto abierto:** en un teléfono Xiaomi con Phantom, la hoja para firmar a veces aparece tarde. Sin causa probada todavía (`docs/wallet-mwa.md`, "Abierto").
+- APK independiente (no necesita servidor de desarrollo): versión `v0.1` en [Releases](../../releases). **Todavía sin probar en teléfono**; lo probado hasta ahora se hizo con el APK de desarrollo.
+- **Punto abierto:** con Phantom en devnet, la hoja para firmar a veces aparece tarde. Causa medida: la wallet y la app comparten el cupo del RPC público de devnet y juntas lo agotan. Arreglo pendiente: un RPC propio para la app (`docs/wallet-mwa.md`, "Abierto").
 - Falta: los pasos 5 y 10 del guion, probar con otras wallets, el sitio con `assetlinks.json` y la entrega al dApp Store.
 
 ## Qué usa de Solana y del teléfono
@@ -47,7 +48,7 @@ La app es Expo + React Native nativa. **No se creó con la plantilla `solana-mob
 
 Hace falta un teléfono Android con una wallet compatible con Mobile Wallet Adapter (Phantom o Solflare) puesta en **devnet**, con al menos 0.06 SOL de devnet (https://faucet.solana.com).
 
-1. Instala el APK de Guardadito y ábrelo.
+1. Descarga el APK de [Releases](../../releases) (`v0.1`), instálalo y ábrelo.
 2. Elige **"Soy el que manda el dinero"**.
 3. Toca **"Conectar mi wallet"** y aprueba en la wallet. Esa es la conexión.
 4. En "Escanear código", copia este código de ejemplo y toca **"Pegar código"**:
@@ -67,6 +68,7 @@ Guardadito is a family vault with rules on Solana (devnet only). A son or daught
 
 - Native Android app (Expo + React Native) plus an Anchor program. The guardian connects and signs with Mobile Wallet Adapter; the protected person signs with a key stored on the phone behind the fingerprint.
 - It was **not** scaffolded with `solana-mobile create`; it is a plain Expo project using the official Mobile Wallet Adapter libraries.
+- The standalone APK is in [Releases](../../releases) (`v0.1`).
 - To try connect and sign with one phone: follow the six steps above (wallet on devnet with 0.06 SOL, choose "Soy el que manda el dinero", connect, paste the sample pairing code, create the vault).
 - What was actually tested on phones, and what is still open: `docs/pruebas-en-telefono.md` (Spanish).
 
