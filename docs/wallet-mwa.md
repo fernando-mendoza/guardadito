@@ -125,18 +125,19 @@ Después de un intento, conviene confirmar en la cadena si la transacción lleg�
 
 ## Abierto: la hoja para firmar llega tarde
 
-Visto el 25 de noviembre de 2026 con Phantom en un teléfono Xiaomi, ya con el flujo de arriba (nada de red dentro de la sesión). **No tiene causa probada ni arreglo.**
+Visto el 25 y el 28 de noviembre de 2026 con Phantom en modo de pruebas (devnet), ya con el flujo de arriba (nada de red dentro de la sesión). **Causa medida; arreglo pendiente.**
 
-- Qué ve la persona: aprueba "Connect" y Phantom queda en su pantalla de inicio. La hoja "Confirm transaction" aparece cuando sale de la app y vuelve a entrar.
-- Qué midió la app en tres intentos: la respuesta de `authorize` llegó 32 segundos después de abrir la wallet y la de `signTransactions` 61 segundos después de pedirla. Otro intento terminó en `-3 sign request declined` a los 47 segundos, y otro se canceló a los 30 sin respuesta.
-- Consecuencia: la firma llega con el blockhash caducado y el envío falla con `Blockhash not found`. No se mueve dinero.
-- Qué se sabe: la app procesó la respuesta de `authorize` estando en segundo plano, así que su código sí corre ahí. En esos momentos el cupo del RPC público de la red estaba agotado (`docs/rpc.md`).
-- Causas posibles, sin probar: (a) el sistema del teléfono detiene la app mientras la wallet está al frente y los mensajes del canal local de MWA no se entregan hasta que algo la despierta; (b) la wallet en modo de pruebas usa el mismo RPC público desde la misma red y se atora cuando el cupo se acaba.
-- Cómo separarlas: repetir la firma con otra wallet y en otro teléfono, y mirar las líneas `[mwa] paso 1` y `[mwa] paso 2`. Si la causa es (a), el arreglo candidato es un servicio en primer plano mientras dura la sesión (código nativo y otro APK). Si es (b), un RPC propio para la app deja el cupo público libre para la wallet.
+- Qué ve la persona: aprueba "Connect" y Phantom queda en su pantalla de inicio, con el saldo sin cargar. La hoja "Confirm transaction" aparece hasta un minuto después, con los avisos "There was a problem estimating the fee" y "Couldn't fetch network fee". Al volver, la app dice "Tardó demasiado".
+- Qué midió la app (28-nov): la sesión abrió en 1.6 segundos, la wallet autorizó a los 7.5 y la app pidió la firma en ese instante. La respuesta de la firma tardó 47 segundos. La espera es de la wallet, no de la app.
+- **La app no se congela en segundo plano.** Un diagnóstico temporal le hizo pedir una respuesta por segundo a la computadora de desarrollo durante toda la sesión, sin temporizadores: llegaron 48 en 54 segundos, sin huecos.
+- **Lo que pasa:** la wallet en modo de pruebas usa el mismo RPC público que la app, desde la misma dirección IP. Con la wallet al frente y la app en pausa, la red hizo entre 55 y 77 peticiones cada 10 segundos (el límite es 40) y el RPC rechazó todo mientras la wallet estuvo abierta. Medido con los contadores `x-ratelimit-*` del propio RPC, leídos desde otra computadora de la misma red (`docs/rpc.md`). Al cerrar la wallet, el uso bajó a 3 en 20 segundos.
+- Consecuencia: la wallet no logra calcular la comisión ni simular, muestra la hoja tarde, la firma llega con el blockhash por caducar y el envío de la app cae en el castigo que dejó la wallet (`429` y luego `Blockhash not found`). No se mueve dinero.
+- Sin medir todavía: cuántas peticiones hace la wallet sola al abrirse. De eso depende si basta con sacar a la app del RPC público.
+- Arreglo previsto: que la app use un RPC propio (`EXPO_PUBLIC_RPC_URL` y `EXPO_PUBLIC_WS_URL`). Así la app no gasta el cupo público de la red, y sus envíos no caen en el castigo que provoque la wallet. En la red principal las wallets usan su propia infraestructura y este cruce no existe.
 
 ## Pendiente
 
-- Cerrar el punto abierto de arriba.
+- Cerrar el punto abierto de arriba: RPC propio para la app y repetir la firma.
 - Probar `signTransactions` con Solflare y con la wallet de un Seeker. Si alguna no lo ofrece, usar `signAndSendTransactions` como alternativa (es la petición obligatoria de MWA 2.0).
 - Probar el caso con `assetlinks.json` válido.
 - `signAndSendTransactions` no llegó a probarse en una sesión sana.
