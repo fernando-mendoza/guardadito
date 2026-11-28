@@ -1,6 +1,6 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useMemo } from "react";
+import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
 
@@ -23,7 +23,7 @@ export default function Success() {
   const { colors } = useTheme();
   const router = useRouter();
   const { kind = "pay", amount = "0", to = "" } = useLocalSearchParams<{ kind?: string; amount?: string; to?: string }>();
-  const when = useMemo(() => formatDateTime(BigInt(Math.floor(Date.now() / 1000))), []);
+  const [when] = useState(() => formatDateTime(BigInt(Math.floor(Date.now() / 1000))));
 
   return (
     <Screen

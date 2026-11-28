@@ -87,10 +87,22 @@ export function decodeEvent(bytes: Uint8Array): DecodedEvent | null {
   return { name, data };
 }
 
-export function parseEventsFromLogs(logs: string[]): DecodedEvent[] {
+// Any program can write a "Program data:" line with our event bytes, and any transaction can
+// name a vault: only the lines written while `programId` is the one running count.
+export function parseEventsFromLogs(logs: string[], programId: string): DecodedEvent[] {
   const out: DecodedEvent[] = [];
+  const running: string[] = [];
   for (const line of logs) {
-    if (!line.startsWith("Program data: ")) continue;
+    const invoke = /^Program (\S+) invoke \[\d+\]$/.exec(line);
+    if (invoke) {
+      running.push(invoke[1]);
+      continue;
+    }
+    if (/^Program \S+ (success|failed)/.test(line)) {
+      running.pop();
+      continue;
+    }
+    if (!line.startsWith("Program data: ") || running[running.length - 1] !== programId) continue;
     try {
       const ev = decodeEvent(new Uint8Array(Buffer.from(line.slice("Program data: ".length), "base64")));
       if (ev) out.push(ev);

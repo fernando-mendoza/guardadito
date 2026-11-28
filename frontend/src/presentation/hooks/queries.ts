@@ -2,6 +2,7 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { useEffect, useMemo, useState } from "react";
 
 import type { GuardianDeps, ProtegidoDeps } from "@/src/application/ports";
+import { findProtegidoVault } from "@/src/application/usecases/findProtegidoVault";
 import { createVaultExpectations, patchVaultData, type VaultPatch } from "@/src/application/vaultExpectations";
 import { isNetworkError } from "@/src/domain/errors";
 import { config } from "@/src/infrastructure/config";
@@ -49,7 +50,10 @@ export function useProtegidoAddress() {
 export function useVaultByProtegido(protegido: string | null | undefined, interval = POLL) {
   return useQuery({
     queryKey: ["vault-by-protegido", protegido],
-    queryFn: async () => expectations.apply(await vaultReader.findByProtegido(protegido!)),
+    queryFn: async () => {
+      const pin = { get: () => useSession.getState().protegidoVault, set: (vault: string) => useSession.getState().update({ protegidoVault: vault }) };
+      return expectations.apply(await findProtegidoVault({ reader: vaultReader, pin }, protegido!));
+    },
     enabled: !!protegido,
     refetchInterval: interval,
   });
