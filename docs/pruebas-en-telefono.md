@@ -2,7 +2,7 @@
 
 Qué se probó en teléfonos reales, cómo se comprobó, qué falló y cómo quedó. Este documento es la bitácora de la prueba manual que pide el TDD §8.3 con el guion del PRD §9.
 
-Última actualización: 25 de noviembre de 2026.
+Última actualización: 28 de noviembre de 2026.
 
 ## Montaje
 
@@ -72,8 +72,9 @@ Cada fila es un fallo visto en teléfono. "Probado" dice si el arreglo se volvi�
 | 11 | "Activar ya" en dos líneas | Dos palabras en un botón de medio ancho | El botón dice "Activar" | Sí | `pending.tsx` |
 | 12 | Al cancelar un contacto, el botón se quedó girando varios segundos cuando la cancelación ya estaba en la cadena | La consulta de confirmación recibió un `429` y la fila esperó 8 segundos antes de repetirla | La confirmación llega por dos vías y gana la primera (consulta o aviso en vivo); lo urgente espera como máximo 1 segundo tras un `429`; el botón dice en qué paso va | Sí, al congelar: la firma se confirmó en 0.67 segundos por el aviso en vivo mientras la consulta recibía un `429`. Los textos del botón no se confirmaron a la vista | `rpc.md` |
 | 13 | Después de congelar, el teléfono del guardián siguió mostrando "Congelar ahora" y la bóveda en verde; el del protegido ya mostraba la pausa | La pantalla esperaba a la siguiente lectura y el RPC la rechazó (`429`, espera de 8 segundos) | La pantalla cambia al confirmarse la firma, con lo que la app ya sabe. El aviso en vivo de la cuenta de la bóveda trae su estado nuevo y se usa sin leer. Una lectura atrasada no deshace el cambio | **No** | `rpc.md` |
-| 14 | Varias veces: después de tocar "Connect", Phantom se quedó abierta sin pedir la firma. Al volver a la app salió "La red está ocupada" | Tres causas encadenadas. (1) La app gastaba más peticiones de las que el RPC público permite por red (unas 35 cada 10 segundos) y el RPC castiga con 10 a 13 segundos de rechazo total. (2) El blockhash se pedía dentro de la sesión con la wallet, y esa petición cayó en el castigo. (3) El reintento esperaba un temporizador, y los temporizadores no corren mientras la wallet está al frente | La transacción se prepara antes de abrir la wallet; dentro de la sesión solo hay llamadas a la wallet. La fila de peticiones respeta el límite medido y espera el castigo completo en vez de insistir. El botón dice "Preparando…" y "Red ocupada, espera…" | **No** | `wallet-mwa.md`, `rpc.md` |
+| 14 | Varias veces: después de tocar "Connect", Phantom se quedó abierta sin pedir la firma. Al volver a la app salió "La red está ocupada" | Tres causas encadenadas. (1) La app gastaba más peticiones de las que el RPC público permite por red (unas 35 cada 10 segundos) y el RPC castiga con 10 a 13 segundos de rechazo total. (2) El blockhash se pedía dentro de la sesión con la wallet, y esa petición cayó en el castigo. (3) El reintento esperaba un temporizador, y los temporizadores no corren mientras la wallet está al frente | La transacción se prepara antes de abrir la wallet; dentro de la sesión solo hay llamadas a la wallet. La fila de peticiones respeta el límite medido y espera el castigo completo en vez de insistir. El botón dice "Preparando…" y "Red ocupada, espera…" | Sí: **no bastó**. La app ya no pide nada a la red durante la sesión, pero la firma siguió llegando tarde (hallazgo 16) | `wallet-mwa.md`, `rpc.md` |
 | 15 | (No se vio; se encontró al medir) El historial pedía una transacción por petición y el RPC solo permite 10 lecturas de transacción cada 10 segundos | Abrir el historial en los dos teléfonos habría disparado el castigo | El historial llega de 5 en 5, en una petición, cada 6 segundos mientras falte | **No** | `rpc.md` |
+| 16 | Con el arreglo 14 puesto: después de "Connect", Phantom queda en su pantalla de inicio. La hoja para firmar aparece hasta que la persona sale de la app y vuelve a entrar, a veces más de un minuto después, y la firma llega caducada | **Sin causa probada.** Medido en tres intentos: la respuesta de "Connect" llegó a la app 32 segundos después de abrir la wallet y la firma 61 segundos después de pedirla; la app no esperaba nada propio en ese tiempo. En esos momentos el cupo del RPC público de la red estaba agotado. Dos causas posibles: (a) el sistema del teléfono (Xiaomi) detiene la app mientras la wallet está al frente y los mensajes entre las dos no se entregan; (b) la wallet en modo de pruebas usa el mismo RPC público desde la misma red y se atora cuando el cupo se acaba | Ninguno todavía. La consola escribe una línea por paso de la sesión (`[mwa] paso 1`, `[mwa] paso 2`) para ver dónde se detiene | **No** | `wallet-mwa.md` |
 
 ## Observado y sin arreglar
 
@@ -86,12 +87,13 @@ Cada fila es un fallo visto en teléfono. "Probado" dice si el arreglo se volvi�
 | El diálogo de huella del sistema tapa parte de la pantalla | Es el diálogo de Android; esperado |
 | Cuando el aviso en vivo confirma una firma, la consulta que quedó en la fila se reintenta hasta 3 veces más | Son peticiones de sobra justo cuando la pantalla refresca. No tiene efecto visible; queda como mejora |
 | El recuadro "ws error" y la conexión en vivo que se cae | El RPC público acepta 5 conexiones en vivo por red. En desarrollo, cada recarga de código podía dejar una abierta; ya se cierra la anterior. Si vuelve a pasar: cerrar la app por completo en los dos teléfonos y abrirla |
+| Con la wallet al frente, los temporizadores de la app no corren | Medido en teléfono: un temporizador de 250 ms tardó 30, 47 y 94 segundos, lo que duró la wallet al frente. Por eso dentro de la sesión no se espera nada con temporizador |
 | Si la persona tarda más de 45 segundos en "Connect", la app no pide la firma y dice "Pasó mucho tiempo antes de firmar" | El blockhash se pide antes de abrir la wallet y vive cerca de un minuto. Es preferible a una wallet colgada. Con `assetlinks.json` será un solo toque |
 | El aviso al protegido solo llega con la app abierta | Una notificación con la app cerrada necesita un módulo nativo y otro APK; fuera del MVP |
 
 ## Falta probar
 
-1. El arreglo 14 en teléfono: varias firmas seguidas del guardián sin que la wallet se quede abierta, y la línea `[mwa] reloj` en la consola.
+1. **El hallazgo 16**: encontrar por qué la hoja para firmar llega tarde. Repetir la firma del guardián con otra wallet (Solflare, la wallet de un Seeker o la wallet de prueba del emulador) y en otro teléfono dice si es de este teléfono, de Phantom o de la app.
 2. El arreglo 13: al congelar y al descongelar, la pantalla del guardián cambia al momento.
 3. Ver en el botón los textos "Preparando…", "Esperando tu wallet…", "Enviando…" y "Confirmando…".
 4. El historial completo en los dos teléfonos a la vez (arreglo 15).
@@ -119,6 +121,7 @@ Cada fila es un fallo visto en teléfono. "Probado" dice si el arreglo se volvi�
 | `[action:<rol>] …` | Error de una acción que no pasó por el envío | `presentation/hooks/useAction.ts` |
 | `[mwa] …` | Paso de la sesión con la wallet que falló | `infrastructure/signers/mwa.ts` |
 | `[rpc] 429 en <método> (intento N), la fila espera X ms` | El RPC rechazó una petición: toda la fila espera el castigo y después la repite | `infrastructure/solana/rpc.ts` |
+| `[mwa] paso 1: …` y `[mwa] paso 2: …` | La wallet abrió la sesión; la wallet autorizó. Una línea por paso, en el momento | `infrastructure/signers/mwa.ts` |
 | `[mwa] sesión: autorizar X ms, firmar Y ms` | Cuánto tardó cada pantalla de la wallet | `infrastructure/signers/mwa.ts` |
 | `[mwa] reloj: un temporizador de 250 ms tardó X ms` | Los temporizadores estuvieron detenidos con la wallet al frente (esperado; ver `wallet-mwa.md`) | `infrastructure/signers/mwa.ts` |
 | `[live] <eventos>` | Llegó un cambio de la bóveda por la conexión en vivo | `infrastructure/solana/vaultGateway.ts` |

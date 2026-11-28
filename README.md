@@ -26,9 +26,49 @@ Bóveda familiar con reglas, sobre Solana. Un hijo o hija (el **guardián**) pro
 
 ## Estado
 
-- Programa desplegado en devnet. 88 pruebas automáticas (programa y dominio), sin red.
-- App probada en dos teléfonos Android con Phantom: 8 de los 10 pasos del guion de la demo comprobados en la cadena.
-- Falta: el resto del guion, el monedero con Pollar, el sitio con `assetlinks.json` y la entrega al dApp Store.
+- Programa desplegado en devnet: `8dfQbuBEjtueYsf7EFt89oQAR9HCWut6d5jYurGLPDwj`. 89 pruebas automáticas (programa y código puro de la app), sin red.
+- App probada en dos teléfonos Android con Phantom: 8 de los 10 pasos del guion de la demo comprobados en la cadena (`docs/pruebas-en-telefono.md`).
+- **Punto abierto:** en un teléfono Xiaomi con Phantom, la hoja para firmar a veces aparece tarde. Sin causa probada todavía (`docs/wallet-mwa.md`, "Abierto").
+- Falta: los pasos 5 y 10 del guion, probar con otras wallets, el sitio con `assetlinks.json` y la entrega al dApp Store.
+
+## Qué usa de Solana y del teléfono
+
+| Pieza | Cómo se usa | Dónde está |
+|---|---|---|
+| Programa propio (Anchor) | Guarda el USDC de la bóveda y hace cumplir las reglas: tope diario, espera de contactos nuevos, solicitudes, congelar | `anchor/programs/guardadito/` |
+| Mobile Wallet Adapter | El guardián conecta su wallet y firma cada transacción. La app arma y envía la transacción; la wallet solo firma | `frontend/src/infrastructure/signers/mwa.ts` |
+| Huella del teléfono | La llave del protegido vive en el almacén seguro del teléfono y cada firma pide huella o PIN | `frontend/src/infrastructure/signers/deviceKeySigner.ts` |
+| Cámara | El guardián escanea el QR del protegido para emparejar los dos teléfonos | `frontend/app/guardian/scan.tsx` |
+| Pollar | Adaptador para que el monedero del protegido sea una wallet administrada con entrada de Google. Se activa con `EXPO_PUBLIC_POLLAR_API_KEY`. **No está probado en teléfono**: las pruebas se hicieron sin esa llave, con la llave del dispositivo como monedero | `frontend/src/infrastructure/pollar/` |
+
+La app es Expo + React Native nativa. **No se creó con la plantilla `solana-mobile create`**: es un proyecto Expo propio con las librerías oficiales de Mobile Wallet Adapter (`@solana-mobile/mobile-wallet-adapter-protocol` 3.0.2). Las diferencias con el diseño original están en `docs/TDD.md` §0.
+
+## Probar la conexión y la firma (un solo teléfono)
+
+Hace falta un teléfono Android con una wallet compatible con Mobile Wallet Adapter (Phantom o Solflare) puesta en **devnet**, con al menos 0.06 SOL de devnet (https://faucet.solana.com).
+
+1. Instala el APK de Guardadito y ábrelo.
+2. Elige **"Soy el que manda el dinero"**.
+3. Toca **"Conectar mi wallet"** y aprueba en la wallet. Esa es la conexión.
+4. En "Escanear código", copia este código de ejemplo y toca **"Pegar código"**:
+   ```
+   {"v":1,"t":"guardadito-pair","p":"77zkYm4yTBXkDUfejv7nGYDqhybmMJQFywEY4zGs7jSu","m":"77zkYm4yTBXkDUfejv7nGYDqhybmMJQFywEY4zGs7jSu","n":"Mama"}
+   ```
+5. Toca **"Crear bóveda"** y aprueba en la wallet ("Connect" y luego "Confirm"). Esa es la firma: crea la bóveda en devnet.
+6. Opcional: deposita USDC de devnet (https://faucet.circle.com, red Solana Devnet) y toca **"Congelar ahora"**.
+
+El código de ejemplo usa una dirección sin dueño: sirve para crear la bóveda y firmar, pero nadie puede retirar de ella. Para el flujo completo hacen falta dos teléfonos: en el segundo se elige "Soy el que lo recibe" y el primero escanea su QR.
+
+La wallet muestra avisos de identidad ("could not be verified") y pide dos toques por firma hasta que exista el sitio con `assetlinks.json` (`docs/wallet-mwa.md`).
+
+## In English
+
+Guardadito is a family vault with rules on Solana (devnet only). A son or daughter (the **guardian**) protects the money they send to a parent (the **protected** person): a daily cap, a waiting period for new contacts, requests the guardian approves, and a freeze button. The guardian can never withdraw.
+
+- Native Android app (Expo + React Native) plus an Anchor program. The guardian connects and signs with Mobile Wallet Adapter; the protected person signs with a key stored on the phone behind the fingerprint.
+- It was **not** scaffolded with `solana-mobile create`; it is a plain Expo project using the official Mobile Wallet Adapter libraries.
+- To try connect and sign with one phone: follow the six steps above (wallet on devnet with 0.06 SOL, choose "Soy el que manda el dinero", connect, paste the sample pairing code, create the vault).
+- What was actually tested on phones, and what is still open: `docs/pruebas-en-telefono.md` (Spanish).
 
 ## Requisitos
 
@@ -42,7 +82,7 @@ Bóveda familiar con reglas, sobre Solana. Un hijo o hija (el **guardián**) pro
 cd anchor
 ./docker/anchor.sh build      # compila dentro del contenedor
 pnpm install
-pnpm test                     # 88 tests locales, sin red (programa + dominio de la app)
+pnpm test                     # 89 tests locales, sin red (programa + dominio de la app)
 ```
 
 Despliegue en devnet: ver `anchor/DEPLOY.md`.

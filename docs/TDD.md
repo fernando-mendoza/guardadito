@@ -9,6 +9,28 @@ Regla para el agente constructor:
 
 ---
 
+## 0. Cómo quedó construido (leer primero)
+
+Este documento es el **diseño original** (23-nov-2026). La app que está en el repo cumple los contratos de las secciones 4 a 9, pero se apartó del diseño en los puntos de esta tabla. **Donde esta tabla y el resto del documento no coinciden, manda esta tabla y el código.**
+
+| Tema | El diseño decía | Cómo quedó |
+|---|---|---|
+| Punto de partida | Crear el proyecto con la plantilla `expo-kit-anchor` de Solana Mobile | **No se creó con la plantilla.** Es un proyecto Expo propio al que se le agregaron las librerías oficiales de Mobile Wallet Adapter |
+| Wallet del guardián | `@wallet-ui/react-native-kit` (camino `@solana/kit`) | `@solana-mobile/mobile-wallet-adapter-protocol` y `-protocol-web3js` 3.0.2, con `@solana/web3.js` 1.x. Detalle en `docs/wallet-mwa.md` |
+| Cliente del programa | Generado con Codama desde el IDL | Escrito a mano en `frontend/src/program/`. Un test compara sus discriminadores contra el IDL |
+| Carpetas | App en la raíz (`app/`, `src/`) | App en `frontend/` (`frontend/app/`, `frontend/src/`); programa en `anchor/` |
+| Pruebas | `jest-expo` para la app y vitest para el programa | Todo en `anchor/tests` con vitest + LiteSVM: el programa y el código puro de la app. Sin jest |
+| Polyfills | `react-native-quick-crypto` + nitro modules | No hacen falta con `@solana/web3.js` 1.x. Se usan `react-native-get-random-values`, `buffer` y `web-streams-polyfill` |
+| Monedero de la mamá | Wallet que administra Pollar, con login de Google | El adaptador de Pollar está en `frontend/src/infrastructure/pollar/` y se activa con `EXPO_PUBLIC_POLLAR_API_KEY`. **Sin esa llave, que es como se probó en teléfonos, el monedero es la llave del dispositivo** (plan B de §10.2). El camino con Pollar no está probado en teléfono |
+| Wallet de prueba | No existía | Llave de devnet dentro de la app para la vista previa (web), donde no se puede abrir una wallet. En un APK instalado de entrega no se ofrece |
+| Lecturas a la red | Sin límites previstos | Fila de peticiones, lecturas por dirección y resultado inmediato tras firmar. Detalle en `docs/rpc.md` |
+| Sitio (`web/`) y `docs/DECISIONS.md`, `DEMO.md`, `VIDEO-SCRIPT.md` | Parte del repo | No existen todavía. Las decisiones están en `docs/wallet-mwa.md`, `docs/rpc.md` y `docs/pruebas-en-telefono.md` |
+| Versiones | Expo SDK ≥ 54 | Expo SDK 58, React Native 0.88, Anchor 1.2.2 |
+
+Qué se probó de verdad en teléfonos y qué falta: `docs/pruebas-en-telefono.md`.
+
+---
+
 ## 1. Arquitectura general
 
 ```
@@ -37,6 +59,8 @@ Regla para el agente constructor:
 
 ## 2. Stack y versiones
 
+> Diseño original. Lo que se usa en realidad está en §0.
+
 | Capa | Tecnología | Versión / nota |
 |---|---|---|
 | Programa | Rust + **Anchor** | la estable vigente al instalar (a la fecha de este doc, la doc de Anchor muestra `anchor-cli 1.2.x` y `solana-cli 4.1.x`). **Fijar** la versión en `Anchor.toml` (`[toolchain] anchor_version`) y anotarla en el README |
@@ -57,7 +81,9 @@ Regla para el agente constructor:
 
 ## 3. Estructura del repositorio
 
-Se parte de la plantilla oficial **`expo-kit-anchor`** de Solana Mobile, que ya trae Expo + MWA kit + Anchor + Codama, y se renombra `hello_world` → `guardadito`.
+> Diseño original. **La app no se creó con esta plantilla** y las carpetas quedaron distintas: ver §0.
+
+El diseño preveía partir de la plantilla oficial **`expo-kit-anchor`** de Solana Mobile, que trae Expo + MWA kit + Anchor + Codama, y renombrar `hello_world` → `guardadito`.
 
 ```bash
 pnpm dlx solana-mobile@latest create guardadito   # elegir la plantilla: expo-kit-anchor

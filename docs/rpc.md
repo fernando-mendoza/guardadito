@@ -22,7 +22,7 @@ Medido el 25 de noviembre de 2026 contra `api.devnet.solana.com`, con peticiones
 
 | Límite | Valor medido | Qué pasa al rebasarlo |
 |---|---|---|
-| Peticiones HTTP (cabecera `connrate`) | 40 cada 10 segundos; en la práctica fallan a partir de la 34 a 37 | **Castigo:** el servidor responde `429 Connection rate limits exceeded` a todo lo que venga de esa IP durante 10 a 13 segundos. `Retry-After: 10` |
+| Peticiones HTTP | 40 cada 10 segundos. Por una sola conexión pasan 40 y la 41 falla; con una conexión nueva por petición fallaron a partir de la 34 a 37 | **Castigo:** el servidor responde `429 Connection rate limits exceeded` a todo lo que venga de esa IP durante 10 a 13 segundos. `Retry-After: 10` |
 | Llamadas por método | `getTransaction`, `getProgramAccounts`, `getSignatureStatuses` y `getSignaturesForAddress`: 10 cada 10 s. `sendTransaction`: 20. `getMultipleAccounts` y `getAccountInfo`: 50. `getLatestBlockhash`: 100. `getBalance` y `getTokenAccountBalance`: 150 | Esa llamada falla con `429 Too many requests for a specific RPC call` |
 | Conexiones websocket | 5 a la vez | La sexta no abre (`ws error`) |
 | Suscripciones por websocket | Sin límite visible (7 en una conexión, aceptadas) | — |

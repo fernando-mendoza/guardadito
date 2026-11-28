@@ -113,7 +113,8 @@ La app nunca muestra el error crudo a la persona. En un build de desarrollo lo e
 - `[tx:<rol>] …`: el error real de un envío, con nombre, código y logs del programa.
 - `[action:<rol>] …`: un error que no pasó por el envío.
 - `[mwa] …`: qué paso de la sesión con la wallet falló.
-- `[mwa] sesión: autorizar X ms, firmar Y ms`: cuánto tardó la persona en cada pantalla de la wallet.
+- `[mwa] paso 1: la wallet abrió la sesión a los X ms` y `[mwa] paso 2: la wallet autorizó a los X ms`: una línea por paso, en el momento. Si una sesión se queda detenida, la última línea dice dónde.
+- `[mwa] sesión: autorizar X ms, firmar Y ms`: cuánto tardó cada respuesta de la wallet. Incluye lo que tarda la persona.
 - `[mwa] reloj: …`: confirma en ese teléfono que los temporizadores se detienen con la wallet al frente.
 
 Todas las líneas llevan la hora (`21:04:05 [rpc] …`): el orden entre dos líneas es lo que separa la causa de la consecuencia.
@@ -122,8 +123,20 @@ El servidor de desarrollo (`pnpm start --dev-client`) imprime esas líneas en la
 
 Después de un intento, conviene confirmar en la cadena si la transacción llegó, en vez de fiarse de la pantalla.
 
+## Abierto: la hoja para firmar llega tarde
+
+Visto el 25 de noviembre de 2026 con Phantom en un teléfono Xiaomi, ya con el flujo de arriba (nada de red dentro de la sesión). **No tiene causa probada ni arreglo.**
+
+- Qué ve la persona: aprueba "Connect" y Phantom queda en su pantalla de inicio. La hoja "Confirm transaction" aparece cuando sale de la app y vuelve a entrar.
+- Qué midió la app en tres intentos: la respuesta de `authorize` llegó 32 segundos después de abrir la wallet y la de `signTransactions` 61 segundos después de pedirla. Otro intento terminó en `-3 sign request declined` a los 47 segundos, y otro se canceló a los 30 sin respuesta.
+- Consecuencia: la firma llega con el blockhash caducado y el envío falla con `Blockhash not found`. No se mueve dinero.
+- Qué se sabe: la app procesó la respuesta de `authorize` estando en segundo plano, así que su código sí corre ahí. En esos momentos el cupo del RPC público de la red estaba agotado (`docs/rpc.md`).
+- Causas posibles, sin probar: (a) el sistema del teléfono detiene la app mientras la wallet está al frente y los mensajes del canal local de MWA no se entregan hasta que algo la despierta; (b) la wallet en modo de pruebas usa el mismo RPC público desde la misma red y se atora cuando el cupo se acaba.
+- Cómo separarlas: repetir la firma con otra wallet y en otro teléfono, y mirar las líneas `[mwa] paso 1` y `[mwa] paso 2`. Si la causa es (a), el arreglo candidato es un servicio en primer plano mientras dura la sesión (código nativo y otro APK). Si es (b), un RPC propio para la app deja el cupo público libre para la wallet.
+
 ## Pendiente
 
+- Cerrar el punto abierto de arriba.
 - Probar `signTransactions` con Solflare y con la wallet de un Seeker. Si alguna no lo ofrece, usar `signAndSendTransactions` como alternativa (es la petición obligatoria de MWA 2.0).
 - Probar el caso con `assetlinks.json` válido.
 - `signAndSendTransactions` no llegó a probarse en una sesión sana.

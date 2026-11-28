@@ -67,7 +67,7 @@ function PollarBridge({ usePollar, children }: { usePollar: PollarModules["rn"][
 
 function PollarMonederoProvider({ children }: { children: React.ReactNode }) {
   const { colors } = useTheme();
-  const mods = useMemo(loadPollar, []);
+  const mods = useMemo(() => loadPollar(), []);
   const [storageAdapter, setStorageAdapter] = useState<unknown>(null);
   const [failed, setFailed] = useState(!mods);
 

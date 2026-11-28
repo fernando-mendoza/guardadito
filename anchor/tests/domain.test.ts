@@ -1,4 +1,6 @@
 // Domain tests (TDD §8.2). Run with vitest from anchor/ (pure TS, no React/Expo).
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { isValidAddress } from "../../frontend/src/domain/address";
@@ -77,6 +79,13 @@ describe("pairing", () => {
     expect(parsePairing(JSON.stringify({ v: 1, t: "guardadito-pair", p: A, m: B, n: "x".repeat(25) })).ok).toBe(false);
     expect(parsePairing("hola").ok).toBe(false);
     expect(isValidAddress(A)).toBe(true);
+  });
+
+  it("el código de ejemplo del README se puede pegar", () => {
+    const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
+    const line = readme.split("\n").find((l) => l.includes('"t":"guardadito-pair"'));
+    expect(line).toBeDefined();
+    expect(parsePairing(line!.trim()).ok).toBe(true);
   });
 });
 

@@ -86,10 +86,13 @@ async function signSession(token: string | undefined, ready: Ready, expected: st
   const t0 = Date.now();
   probeTimers();
   return transact()(async (wallet) => {
+    // One line per step, as it happens: when a session hangs, the last line says where.
+    log("mwa", `paso 1: la wallet abrió la sesión a los ${Date.now() - t0} ms; pido autorización`);
     const auth = await wallet.authorize({ chain: CHAIN, identity: identity(), ...(token ? { auth_token: token } : {}) });
     state.authorized = true;
     state.token = auth.auth_token;
     const t1 = Date.now();
+    log("mwa", `paso 2: la wallet autorizó a los ${t1 - t0} ms; pido la firma`);
     if (addressOf(auth) !== expected) throw new UserError("Tu wallet tiene otra cuenta activa. Cambia a la cuenta con la que te conectaste.");
     const [signed] = await wallet.signTransactions({ transactions: [ready()] });
     log("mwa", `sesión: autorizar ${t1 - t0} ms, firmar ${Date.now() - t1} ms`);

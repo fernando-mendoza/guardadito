@@ -16,6 +16,7 @@ import { Screen } from "@/src/presentation/components/Screen";
 import { useToast } from "@/src/presentation/components/Toast";
 import { useSession } from "@/src/presentation/hooks/session";
 import { space, useTheme } from "@/src/theme";
+import { isDev } from "@/src/utils/devLog";
 
 // H5: MWA (Phantom/Solflare) in the installed APK; a devnet test wallet in the preview.
 export default function Connect() {
@@ -28,6 +29,9 @@ export default function Connect() {
   const [showImport, setShowImport] = useState(false);
   const [secret, setSecret] = useState("");
   const mwa = isMwaAvailable();
+  // The in-app devnet key exists for the preview (web / Expo Go), where no wallet app can be opened.
+  // An installed release build only offers the real wallet.
+  const showTestWallet = !mwa || isDev();
 
   const done = async (mode: GuardianMode, address: string) => {
     await update({ guardianMode: mode, guardianAddress: address });
@@ -78,42 +82,46 @@ export default function Connect() {
         <Banner kind="info" small testID="mwa-unavailable-banner" text="Phantom y Solflare funcionan en la app instalada (APK). Aquí usa una wallet de prueba." />
       )}
 
-      <BigButton
-        testID="connect-test-wallet-button"
-        label="Usar wallet de prueba"
-        icon="flask"
-        variant={mwa ? "outline" : "primary"}
-        loading={busy === "test"}
-        disabled={!!busy}
-        onPress={() => connect("test")}
-      />
-
-      <Card testID="import-wallet-card">
+      {showTestWallet ? (
+        <>
         <BigButton
-          testID="toggle-import-button"
-          label={showImport ? "Ocultar" : "Usar mi propia llave de prueba"}
-          icon={showImport ? "chevron-up" : "key-outline"}
-          variant="ghost"
-          size="md"
-          onPress={() => setShowImport((v) => !v)}
+          testID="connect-test-wallet-button"
+          label="Usar wallet de prueba"
+          icon="flask"
+          variant={mwa ? "outline" : "primary"}
+          loading={busy === "test"}
+          disabled={!!busy}
+          onPress={() => connect("test")}
         />
-        {showImport ? (
-          <>
-            <Field
-              testID="import-secret-input"
-              label="Llave secreta (solo devnet)"
-              hint="Base58 o el arreglo de id.json. Se guarda cifrada en este teléfono."
-              value={secret}
-              onChangeText={setSecret}
-              autoCapitalize="none"
-              autoCorrect={false}
-              secureTextEntry
-              big={false}
-            />
-            <BigButton testID="import-wallet-button" label="Importar" size="md" loading={busy === "import"} disabled={!secret || !!busy} onPress={importKey} />
-          </>
-        ) : null}
-      </Card>
+
+        <Card testID="import-wallet-card">
+          <BigButton
+            testID="toggle-import-button"
+            label={showImport ? "Ocultar" : "Usar mi propia llave de prueba"}
+            icon={showImport ? "chevron-up" : "key-outline"}
+            variant="ghost"
+            size="md"
+            onPress={() => setShowImport((v) => !v)}
+          />
+          {showImport ? (
+            <>
+              <Field
+                testID="import-secret-input"
+                label="Llave secreta (solo devnet)"
+                hint="Base58 o el arreglo de id.json. Se guarda cifrada en este teléfono."
+                value={secret}
+                onChangeText={setSecret}
+                autoCapitalize="none"
+                autoCorrect={false}
+                secureTextEntry
+                big={false}
+              />
+              <BigButton testID="import-wallet-button" label="Importar" size="md" loading={busy === "import"} disabled={!secret || !!busy} onPress={importKey} />
+            </>
+          ) : null}
+        </Card>
+        </>
+      ) : null}
 
       <BigButton
         testID="connect-change-role-button"

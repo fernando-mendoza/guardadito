@@ -57,8 +57,8 @@ export function BigButton({
         accessibilityState={{ disabled: !!isDisabled, busy: !!loading }}
         disabled={isDisabled}
         onPress={onPress}
-        onPressIn={() => (scale.value = withSpring(0.97, { damping: 20, stiffness: 300 }))}
-        onPressOut={() => (scale.value = withSpring(1, { damping: 20, stiffness: 300 }))}
+        onPressIn={() => scale.set(withSpring(0.97, { damping: 20, stiffness: 300 }))}
+        onPressOut={() => scale.set(withSpring(1, { damping: 20, stiffness: 300 }))}
         style={[
           styles.base,
           size === "lg" ? styles.lg : styles.md,

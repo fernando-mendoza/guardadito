@@ -20,9 +20,9 @@ Bóveda familiar con reglas en Solana (devnet). Fuente de verdad del producto: `
 - Nunca commitear llaves: `anchor/target/`, `*-keypair.json`, `.env`, keystores
 - Solo devnet. La app no tiene backend propio
 - Expo Go no sirve (MWA es nativo): probar con el APK de desarrollo
-- Antes de tocar la firma del guardián, leer `docs/wallet-mwa.md`: la wallet rechaza peticiones según la identidad de la app, y el blockhash se pide dentro de la sesión
+- Antes de tocar la firma del guardián, leer `docs/wallet-mwa.md`: la wallet rechaza peticiones según la identidad de la app, y el blockhash se pide antes de abrir la sesión
 - **Dentro de la sesión con la wallet solo van llamadas a la wallet**: nada de red, almacenamiento ni temporizadores. Con la wallet al frente la app está en pausa y sus temporizadores no corren; la wallet se queda abierta sin nada que firmar
-- No subir el ritmo de peticiones sin medir: el RPC público permite unas 35 por red cada 10 segundos y castiga con 10 a 13 segundos de rechazo total (`docs/rpc.md`)
+- No subir el ritmo de peticiones sin medir: el RPC público permite 40 por red cada 10 segundos y castiga con 10 a 13 segundos de rechazo total (`docs/rpc.md`)
 - Un error en el teléfono se diagnostica con las líneas `[tx:…]` y `[mwa]` del servidor de desarrollo, no con el mensaje de la pantalla
 - Después de enviar una transacción, un error al consultar su estado no significa que falló: verificar en la cadena antes de repetir (`docs/rpc.md`)
 - No agregar lecturas con `getProgramAccounts` al refresco: el RPC público las rechaza. Leer por dirección (`docs/rpc.md`)
