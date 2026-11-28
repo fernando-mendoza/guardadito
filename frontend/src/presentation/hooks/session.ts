@@ -10,6 +10,8 @@ export interface SessionData {
   protegidoName: string;
   monederoAddress: string | null;
   monederoMode: "pollar" | "device" | null;
+  // The vault this phone paired with (findProtegidoVault).
+  protegidoVault: string | null;
   guardianMode: "mwa" | "test" | null;
   guardianAddress: string | null;
   guardianVault: string | null;
@@ -20,6 +22,7 @@ const KEYS: Record<keyof SessionData, string> = {
   protegidoName: "session-protegido-name",
   monederoAddress: "session-monedero-address",
   monederoMode: "session-monedero-mode",
+  protegidoVault: "session-protegido-vault",
   guardianMode: "session-guardian-mode",
   guardianAddress: "session-guardian-address",
   guardianVault: "session-guardian-vault",
@@ -30,6 +33,7 @@ const DEFAULTS: SessionData = {
   protegidoName: "Mamá",
   monederoAddress: null,
   monederoMode: null,
+  protegidoVault: null,
   guardianMode: null,
   guardianAddress: null,
   guardianVault: null,
@@ -65,7 +69,7 @@ export const useSession = create<SessionStore>((set, get) => ({
     const role = get().role;
     const cleared: Partial<SessionData> =
       role === "protegido"
-        ? { role: null, monederoAddress: null, monederoMode: null, protegidoName: DEFAULTS.protegidoName }
+        ? { role: null, monederoAddress: null, monederoMode: null, protegidoVault: null, protegidoName: DEFAULTS.protegidoName }
         : { role: null, guardianMode: null, guardianAddress: null, guardianVault: null };
     await get().update(cleared);
   },

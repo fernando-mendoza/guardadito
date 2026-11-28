@@ -40,7 +40,7 @@ describe("guardadito", () => {
     expect(v.requestCount).toBe(0n);
     expect(v.name).toBe("Mamá");
     expect(h.lamports(h.protegido.address) - before).toBe(50_000_000n);
-    expect(parseEventsFromLogs(res.logs()).map((e) => e.name)).toContain("VaultCreated");
+    expect(parseEventsFromLogs(res.logs(), client.programId).map((e) => e.name)).toContain("VaultCreated");
   });
 
   it("T2 create_vault inválido: hold < 60, daily_cap 0, nombre de 25 bytes", async () => {
@@ -56,7 +56,7 @@ describe("guardadito", () => {
     expect(h.tokenBalance(h.vault)).toBe(0n);
     const res = await h.ok(h.guardian, [h.depositIx(100n * USDC)]);
     expect(h.tokenBalance(h.vault)).toBe(100n * USDC);
-    expect(parseEventsFromLogs(res.logs())[0].name).toBe("Deposited");
+    expect(parseEventsFromLogs(res.logs(), client.programId)[0].name).toBe("Deposited");
   });
 
   it("T4 withdraw_daily ≤ tope: llega al monedero (se crea su ATA)", async () => {

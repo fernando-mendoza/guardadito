@@ -186,7 +186,7 @@ export function createVaultReader(client: ProgramClient): VaultReader {
           const answer = answers[i];
           // Rejected or not available yet: it stays missing and is asked again.
           if (!("result" in answer) || !answer.result) return;
-          const events = parseEventsFromLogs(answer.result.meta?.logMessages ?? [])
+          const events = parseEventsFromLogs(answer.result.meta?.logMessages ?? [], client.programId)
             .filter((e) => e.data.vault === vault)
             .map((e) => ({ kind: e.name, ts: (e.data.ts as bigint) ?? BigInt(s.blockTime ?? 0), signature: s.signature, data: e.data }));
           txEventCache.set(s.signature, events);
@@ -232,7 +232,7 @@ export function createVaultReader(client: ProgramClient): VaultReader {
               if (l.err) return;
               let events: ReturnType<typeof parseEventsFromLogs>;
               try {
-                events = parseEventsFromLogs(l.logs).filter((e) => e.data.vault === vault);
+                events = parseEventsFromLogs(l.logs, client.programId).filter((e) => e.data.vault === vault);
               } catch {
                 return changed("evento sin leer");
               }

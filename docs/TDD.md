@@ -514,7 +514,8 @@ Se emiten con `emit!`, no con `emit_cpi!`: alcanza y es más simple.
 **Leer el historial (app):**
 1. `getSignaturesForAddress(vaultPda, { limit: 50 })`.
 2. `getTransaction(sig, { maxSupportedTransactionVersion: 0 })` para cada firma, en paralelo con un máximo de 5 a la vez y con caché por firma en react-query.
-3. De `meta.logMessages`, tomar las líneas que empiezan con `"Program data: "`, decodificar el base64 y separar:
+3. De `meta.logMessages`, tomar las líneas que empiezan con `"Program data: "` **escritas mientras corre el programa de Guardadito** (entre su `Program <id> invoke` y su `success`), decodificar el base64 y separar:
+   - cualquier programa puede escribir una línea con los bytes de un evento y nombrar la bóveda en su transacción; esas líneas no cuentan;
    - los primeros 8 bytes son el discriminador, `sha256("event:<NombreEvento>")[0..8]`;
    - el resto es el struct en Borsh.
 4. Decodificar con los codecs de `@solana/kit` (`getStructCodec`, `getAddressCodec`, `getU64Codec`, `getI64Codec`, `getBooleanCodec`, `addCodecSizePrefix(getUtf8Codec(), getU32Codec())` para los String).
@@ -625,6 +626,7 @@ QueryClientProvider
 - **Detección del lado de la mamá:** cada 5 s, `getProgramAccounts(programId)` con los filtros
   - `memcmp(offset 0, discriminador de Vault)`;
   - `memcmp(offset 40, protegido)`.
+- **La bóveda queda fijada en el teléfono de la mamá** la primera vez que se detecta (`findProtegidoVault`): después se lee por dirección. Cualquiera puede crear otra bóveda con la misma dirección de protegido sin su firma; la app la ignora. Se olvida al borrar el rol (H1-CA3).
 
 ### 6.4 Rutas del protegido (`app/protegido/`)
 

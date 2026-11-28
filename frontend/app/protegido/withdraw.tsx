@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { withdrawDaily } from "@/src/application/usecases/withdrawDaily";
@@ -26,14 +26,13 @@ export default function Withdraw() {
   const now = useNow();
   const deps = useProtegidoDeps();
   const { busy, run } = useAction("protegido");
-  const [value, setValue] = useState<string | null>(null);
+  // Until she types, the amount is what she can still take today.
+  const [typed, setValue] = useState<string | null>(null);
 
   const remaining = vault ? remainingToday(vault, now) : 0n;
-  useEffect(() => {
-    if (value === null && vault) setValue(toInputString(remainingToday(vault, now)));
-  }, [vault, value, now]);
+  const value = typed ?? toInputString(remaining);
 
-  if (!vault || value === null) return <Loading testID="withdraw-loading" />;
+  if (!vault) return <Loading testID="withdraw-loading" />;
 
   const frozen = isFrozen(now, vault.frozenUntil);
   const parsed = parseAmount(value);
