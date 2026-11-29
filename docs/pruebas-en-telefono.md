@@ -93,8 +93,8 @@ Cada fila es un fallo visto en teléfono. "Probado" dice si el arreglo se volvi�
 
 ## Falta probar
 
-0. **El APK independiente `v0.1`** (perfil `preview`, commit `b08bed7`): instalarlo, conectar la wallet y firmar. Todo lo de arriba se probó con el APK de desarrollo.
-1. **El arreglo 16 fuera del APK de desarrollo**: repetir la firma del guardián con un APK independiente que lo incluya (el `v0.1` no lo tiene) y con la app en el RPC público. Repetirla también con otra wallet (Solflare, la wallet de un Seeker o la wallet de prueba del emulador).
+0. **El APK independiente `v0.2`** (perfil `preview`, commit `ed3bc49`, RPC público, con el arreglo 16 y el ícono propio): instalarlo, conectar la wallet y firmar. Todo lo de arriba se probó con el APK de desarrollo. El `v0.1` (commit `b08bed7`) tampoco se probó y no trae el arreglo 16.
+1. **El arreglo 16 fuera del APK de desarrollo**: repetir la firma del guardián con el APK `v0.2`, que lo incluye y usa el RPC público. Repetirla también con otra wallet (Solflare, la wallet de un Seeker o la wallet de prueba del emulador).
 2. El arreglo 13: al congelar y al descongelar, la pantalla del guardián cambia al momento.
 3. **Revisión de seguridad del 28-nov (sin probar en teléfono):** el teléfono del protegido se queda con la bóveda con la que se emparejó (abrir la app del protegido ya emparejada y ver que sigue mostrando su bóveda), y el historial solo cuenta eventos escritos por el programa (abrir Historial en los dos teléfonos y ver los mismos movimientos de antes).
 4. Ver en el botón los textos "Preparando…", "Esperando tu wallet…", "Enviando…" y "Confirmando…".
