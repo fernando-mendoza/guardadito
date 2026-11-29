@@ -6,6 +6,13 @@ Bóveda familiar con reglas, sobre Solana. Un hijo o hija (el **guardián**) pro
 
 <p align="center"><img src="assets/brand/banner.png" alt="Guardadito: a family vault with rules, on Solana" width="720"></p>
 
+<p align="center">
+  <img src="assets/screenshots/01-elegir-rol.png" alt="Pantalla para elegir el rol" width="240">
+  <img src="assets/screenshots/02-protegido-huella.png" alt="Pantalla del protegido: tu teléfono te protege" width="240">
+  <img src="assets/screenshots/03-guardian-conectar.png" alt="Pantalla del guardián: conecta tu wallet" width="240">
+</p>
+<p align="center"><sub>Pantallas de la app, tomadas de su vista web. En el teléfono, el guardián conecta Phantom o Solflare.</sub></p>
+
 > Estado: en construcción para un hackathon. Solo **devnet**. No usar con dinero real.
 
 ## Estructura
