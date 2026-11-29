@@ -8,6 +8,8 @@
 <meta property="og:title" content="Guardadito — a family vault with rules, on Solana">
 <meta property="og:description" content="Send money home and protect it. Android app with Mobile Wallet Adapter and an Anchor program on Solana devnet.">
 <meta property="og:type" content="website">
+<meta property="og:image" content="https://fernando-mendoza.github.io/guardadito/banner.png">
+<link rel="icon" type="image/png" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -17,7 +19,14 @@
   body { margin:0; background:var(--cream); color:var(--ink); font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif; font-size:17px; line-height:1.55; }
   .wrap { max-width:880px; margin:0 auto; padding:0 20px; }
   header { padding:56px 0 40px; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .brand img { width:44px; height:44px; border-radius:11px; display:block; }
   .mark { font-weight:800; font-size:20px; letter-spacing:-.01em; color:var(--green-dark); }
+  .shots { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .shots img { width:100%; height:auto; display:block; border:1px solid var(--line); border-radius:14px; background:var(--cream); }
+  .cap { color:var(--soft); font-size:15px; margin:12px 0 0; }
+  ul.plain { margin:0; padding-left:22px; }
+  ul.plain li { margin-bottom:10px; }
   h1 { font-size:clamp(34px,7vw,56px); line-height:1.05; letter-spacing:-.03em; font-weight:800; margin:28px 0 16px; max-width:16ch; }
   .lead { font-size:clamp(18px,2.6vw,21px); color:var(--soft); max-width:56ch; margin:0 0 28px; }
   .lead strong { color:var(--ink); font-weight:700; }
@@ -39,7 +48,7 @@
   .es { color:var(--green-dark); font-weight:700; white-space:nowrap; }
   pre { background:var(--ink); color:#F4EFE6; border-radius:12px; padding:14px 16px; overflow-x:auto; font-size:13.5px; line-height:1.5; margin:10px 0 0; }
   code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.92em; }
-  p code, li code, td code { background:#F1E9DB; border-radius:5px; padding:1px 5px; word-break:break-all; }
+  p code, li code, td code { background:#F1E9DB; border-radius:5px; padding:1px 5px; overflow-wrap:anywhere; }
   table { width:100%; border-collapse:collapse; background:var(--paper); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
   td { padding:14px 16px; border-top:1px solid var(--line); vertical-align:top; font-size:16px; }
   tr:first-child td { border-top:0; }
@@ -52,16 +61,26 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="mark">Guardadito</div>
+    <div class="brand"><img src="logo.png" alt="" width="44" height="44"><div class="mark">Guardadito</div></div>
     <h1>A family vault with rules, on Solana.</h1>
     <p class="lead">You send money home. Guardadito protects it. The son or daughter (the <strong>guardian</strong>) sets the rules; the parent (the <strong>protected</strong> person) spends within them. The guardian can never withdraw the money.</p>
     <p class="lead"><strong>Nobody can take mom's money: not the scammer, not the son.</strong></p>
     <div class="actions">
-      <a class="btn primary" href="https://github.com/fernando-mendoza/guardadito/releases/latest">Download the Android APK</a>
+      <a class="btn primary" href="https://github.com/fernando-mendoza/guardadito/releases/latest">Download the Android APK (latest release)</a>
       <a class="btn ghost" href="https://github.com/fernando-mendoza/guardadito">Source code</a>
     </div>
     <div class="note">Hackathon build. Solana <strong>devnet</strong> only. Do not use with real money.</div>
   </header>
+
+  <section>
+    <h2>The app</h2>
+    <div class="shots">
+      <img src="img/01-elegir-rol.png" alt="Screen to choose a role: the one who sends the money or the one who receives it" width="1000" height="1826" loading="lazy">
+      <img src="img/02-protegido-huella.png" alt="Screen of the protected person: your phone protects you" width="1000" height="1826" loading="lazy">
+      <img src="img/03-guardian-conectar.png" alt="Screen of the guardian: connect your wallet" width="1000" height="1826" loading="lazy">
+    </div>
+    <p class="cap">Screens of the app, taken from its web view. On the phone, the guardian connects Phantom or Solflare.</p>
+  </section>
 
   <section>
     <h2>The rules the vault enforces</h2>
@@ -88,25 +107,40 @@
     <table>
       <tr><td>Solana program</td><td>Written with Anchor. It holds the USDC and enforces every rule on chain. Deployed on devnet: <a href="https://explorer.solana.com/address/8dfQbuBEjtueYsf7EFt89oQAR9HCWut6d5jYurGLPDwj?cluster=devnet"><code>8dfQbuBEjtueYsf7EFt89oQAR9HCWut6d5jYurGLPDwj</code></a></td></tr>
       <tr><td>Mobile Wallet Adapter</td><td>The guardian connects and signs with their own wallet (Phantom or Solflare). The app builds and sends the transaction; the wallet only signs.</td></tr>
-      <tr><td>Phone hardware</td><td>Secure storage and fingerprint for the protected person's key. Camera for the pairing QR code.</td></tr>
-      <tr><td>App</td><td>Native Android app with Expo and React Native. No backend of its own: it talks to Solana directly.</td></tr>
-      <tr><td>Tests</td><td>101 automated tests for the program and the app's logic.</td></tr>
+      <tr><td>Phone fingerprint</td><td>The protected person's key lives in the phone's secure storage, and every signature asks for a fingerprint or PIN.</td></tr>
+      <tr><td>Camera</td><td>The guardian scans the protected person's QR code to pair the two phones.</td></tr>
+      <tr><td>Pollar</td><td>An adapter so the protected person's wallet can be a managed wallet with Google sign-in. It turns on with an API key. <strong>Not tested on a phone</strong>: the tests ran without that key, with the device key as the wallet.</td></tr>
+      <tr><td>App</td><td>Native Android app with Expo and React Native. No backend of its own: it talks to Solana directly. It was <strong>not</strong> created with the <code>solana-mobile create</code> template: it is a plain Expo project that uses the official Mobile Wallet Adapter libraries (<code>@solana-mobile/mobile-wallet-adapter-protocol</code> 3.0.2).</td></tr>
+      <tr><td>Tests</td><td>101 automated tests for the program and the app's pure logic. They run without a network.</td></tr>
     </table>
+  </section>
+
+  <section>
+    <h2>Status</h2>
+    <ul class="plain">
+      <li>The program is deployed on devnet and has 101 automated tests.</li>
+      <li>The app was tested on two Android phones with Phantom: 8 of the 10 steps of the demo script are verified on chain.</li>
+      <li>Standalone APK (no development server needed): version <code>v0.2</code>, in the <a href="https://github.com/fernando-mendoza/guardadito/releases/latest">latest release</a>. <strong>Not yet tested installed on a phone</strong>; everything tested so far used the development build.</li>
+      <li><strong>Signing with Phantom on devnet, fixed on Nov 29:</strong> the sign sheet used to take 40 to 50 seconds and the transaction expired. Now every transaction states its priority fee, and the blockhash is refreshed when the wallet authorizes. Checked on a phone with the development build (3 signatures in a row). The <code>v0.2</code> APK includes the fix; <code>v0.1</code> does not.</li>
+      <li>Still missing: steps 5 and 10 of the demo script, other wallets, the site with <code>assetlinks.json</code>, and the dApp Store submission.</li>
+    </ul>
   </section>
 
   <section>
     <h2>Try connect and sign with one phone</h2>
     <p>You need an Android phone with a Mobile Wallet Adapter wallet (Phantom or Solflare) set to <strong>devnet</strong>, holding at least 0.06 devnet SOL (<a href="https://faucet.solana.com">faucet.solana.com</a>).</p>
     <ol class="steps">
-      <li>Download the APK from the <a href="https://github.com/fernando-mendoza/guardadito/releases/latest">latest release</a>, install it and open it.</li>
+      <li>Download the APK from the <a href="https://github.com/fernando-mendoza/guardadito/releases/latest">latest release</a> (<code>v0.2</code>), install it and open it.</li>
       <li>Choose <span class="es">"Soy el que manda el dinero"</span> (I am the one who sends the money).</li>
       <li>Tap <span class="es">"Conectar mi wallet"</span> and approve in your wallet. That is the connection.</li>
       <li>On the scan screen, copy this sample pairing code and tap <span class="es">"Pegar código"</span>:
         <pre><code>{"v":1,"t":"guardadito-pair","p":"77zkYm4yTBXkDUfejv7nGYDqhybmMJQFywEY4zGs7jSu","m":"77zkYm4yTBXkDUfejv7nGYDqhybmMJQFywEY4zGs7jSu","n":"Mama"}</code></pre>
       </li>
-      <li>Tap <span class="es">"Crear bóveda"</span> and approve in your wallet. That is the signature: it creates the vault on devnet.</li>
+      <li>Tap <span class="es">"Crear bóveda"</span> and approve in your wallet ("Connect" and then "Confirm"). That is the signature: it creates the vault on devnet.</li>
+      <li>Optional: deposit devnet USDC (<a href="https://faucet.circle.com">faucet.circle.com</a>, network Solana Devnet) and tap <span class="es">"Congelar ahora"</span>.</li>
     </ol>
-    <p>The sample code uses an address nobody owns, so it is good for connecting and signing but nobody can withdraw from that vault. The full flow needs two phones.</p>
+    <p>The sample code uses an address nobody owns, so it is good for creating the vault and signing, but nobody can withdraw from that vault. The full flow needs two phones: the second one chooses <span class="es">"Soy el que lo recibe"</span> and the first one scans its QR code.</p>
+    <p>The wallet shows identity warnings ("could not be verified") and asks for two taps per signature until the site with <code>assetlinks.json</code> exists.</p>
   </section>
 
   <footer>
