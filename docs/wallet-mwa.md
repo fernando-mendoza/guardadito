@@ -156,11 +156,9 @@ Visto del 25 al 29 de noviembre de 2026 con Phantom en modo de pruebas (devnet).
 
 **Lo que se creyó antes y no era la causa de la espera:** que la wallet y la app agotaban juntas el cupo del RPC público. La medición del 28-nov sigue en pie (con la wallet al frente la red hizo de 55 a 77 peticiones cada 10 segundos), pero sacar a la app del RPC público no acortó la espera: con la app en otro RPC, la hoja tardó 46.3 y 49.7 segundos. Tampoco era que la app se congelara en segundo plano (diagnóstico de latidos del 28-nov: 48 respuestas en 54 segundos).
 
-**Sin probar todavía:**
+**Después, con el APK independiente:** el `v0.2` (commit `ed3bc49`, con este arreglo y la app en el RPC público) se instaló y se probó en teléfono el 29-nov, y funciona. De esa prueba no hay tiempos medidos: el APK independiente no escribe en la consola de desarrollo.
 
-- El arreglo en un APK independiente. Las 3 firmas se hicieron con el APK de desarrollo.
-- El arreglo con la app en el RPC público. En esas 3 firmas la app usaba un RPC de proveedor; solo los escaneos iban al público, y el público rechazó varios (`429`).
-- Otra wallet (Solflare, la de un Seeker).
+**Sin probar todavía:** otra wallet (Solflare, la de un Seeker).
 
 ## Pendiente
 

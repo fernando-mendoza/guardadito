@@ -39,8 +39,8 @@ Bóveda familiar con reglas, sobre Solana. Un hijo o hija (el **guardián**) pro
 
 - Programa desplegado en devnet: `8dfQbuBEjtueYsf7EFt89oQAR9HCWut6d5jYurGLPDwj`. 101 pruebas automáticas (programa y código puro de la app), sin red.
 - App probada en dos teléfonos Android con Phantom: 8 de los 10 pasos del guion de la demo comprobados en la cadena (`docs/pruebas-en-telefono.md`).
-- APK independiente (no necesita servidor de desarrollo): versión `v0.2` en [Releases](../../releases/latest). **Todavía sin probar en teléfono**; lo probado hasta ahora se hizo con el APK de desarrollo.
-- **Firma con Phantom en devnet, arreglada en `main` el 29-nov:** la hoja para firmar tardaba de 40 a 50 segundos y la transacción caducaba. Ahora cada transacción declara su comisión de prioridad y el blockhash se renueva al autorizar; comprobado en teléfono con el APK de desarrollo (3 firmas seguidas). El APK `v0.2` trae este arreglo; **el `v0.1` es anterior y no lo trae.** Detalle y mediciones: `docs/wallet-mwa.md`, "Resuelto: la hoja para firmar llegaba tarde".
+- APK independiente (no necesita servidor de desarrollo): versión `v0.2` en [Releases](../../releases/latest). **Instalado y probado en un teléfono Android el 29-nov: funciona.**
+- **Firma con Phantom en devnet, arreglada en `main` el 29-nov:** la hoja para firmar tardaba de 40 a 50 segundos y la transacción caducaba. Ahora cada transacción declara su comisión de prioridad y el blockhash se renueva al autorizar; comprobado en teléfono con el APK de desarrollo (3 firmas seguidas) y después con el APK `v0.2` instalado. El `v0.2` trae este arreglo; **el `v0.1` es anterior y no lo trae.** Detalle y mediciones: `docs/wallet-mwa.md`, "Resuelto: la hoja para firmar llegaba tarde".
 - Falta: los pasos 5 y 10 del guion, probar con otras wallets, el sitio con `assetlinks.json` y la entrega al dApp Store.
 
 ## Qué usa de Solana y del teléfono
@@ -81,7 +81,7 @@ Guardadito is a family vault with rules on Solana (devnet only). A son or daught
 - It was **not** scaffolded with `solana-mobile create`; it is a plain Expo project using the official Mobile Wallet Adapter libraries.
 - The standalone APK is in [Releases](../../releases/latest) (`v0.2`).
 - To try connect and sign with one phone: follow the six steps above (wallet on devnet with 0.06 SOL, choose "Soy el que manda el dinero", connect, paste the sample pairing code, create the vault).
-- Signing with Phantom on devnet used to fail (the sign sheet took 40 to 50 seconds and the transaction expired). Fixed on `main` on Nov 29 and checked on a phone with the development build. The `v0.2` APK includes the fix; `v0.1` predates it.
+- Signing with Phantom on devnet used to fail (the sign sheet took 40 to 50 seconds and the transaction expired). Fixed on `main` on Nov 29 and checked on a phone, first with the development build and then with the `v0.2` APK installed. `v0.2` includes the fix; `v0.1` predates it.
 - What was actually tested on phones, and what is still open: `docs/pruebas-en-telefono.md` (Spanish).
 
 ## Requisitos
