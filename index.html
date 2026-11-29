@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guardadito — a family vault with rules, on Solana</title>
+<meta name="description" content="Send money home and protect it: a daily cap, a waiting period for new contacts, requests the guardian approves, and a freeze button. Android app on Solana devnet.">
+<meta property="og:title" content="Guardadito — a family vault with rules, on Solana">
+<meta property="og:description" content="Send money home and protect it. Android app with Mobile Wallet Adapter and an Anchor program on Solana devnet.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --cream:#FFF8EC; --paper:#FFFFFF; --ink:#1A1918; --soft:#5C5750; --line:#E6DFD3; --green:#1F8A5B; --green-dark:#156642; --amber:#FBEBD1; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--cream); color:var(--ink); font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif; font-size:17px; line-height:1.55; }
+  .wrap { max-width:880px; margin:0 auto; padding:0 20px; }
+  header { padding:56px 0 40px; }
+  .mark { font-weight:800; font-size:20px; letter-spacing:-.01em; color:var(--green-dark); }
+  h1 { font-size:clamp(34px,7vw,56px); line-height:1.05; letter-spacing:-.03em; font-weight:800; margin:28px 0 16px; max-width:16ch; }
+  .lead { font-size:clamp(18px,2.6vw,21px); color:var(--soft); max-width:56ch; margin:0 0 28px; }
+  .lead strong { color:var(--ink); font-weight:700; }
+  .actions { display:flex; flex-wrap:wrap; gap:12px; }
+  .btn { display:inline-block; padding:15px 22px; border-radius:14px; font-weight:700; text-decoration:none; border:2px solid var(--green); }
+  .btn.primary { background:var(--green); color:#fff; }
+  .btn.primary:hover { background:var(--green-dark); border-color:var(--green-dark); }
+  .btn.ghost { color:var(--green-dark); background:transparent; }
+  .btn:focus-visible, a:focus-visible { outline:3px solid var(--ink); outline-offset:3px; }
+  .note { margin-top:22px; display:inline-block; background:var(--amber); border-radius:10px; padding:9px 14px; font-size:15px; font-weight:500; }
+  section { padding:36px 0; border-top:1px solid var(--line); }
+  h2 { font-size:clamp(23px,3.6vw,29px); letter-spacing:-.02em; margin:0 0 20px; font-weight:800; }
+  .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); }
+  .card { background:var(--paper); border:1px solid var(--line); border-radius:16px; padding:20px; }
+  .card h3 { margin:0 0 6px; font-size:18px; font-weight:700; }
+  .card p { margin:0; color:var(--soft); font-size:16px; }
+  ol.steps { margin:0; padding-left:22px; }
+  ol.steps li { margin-bottom:10px; }
+  .es { color:var(--green-dark); font-weight:700; white-space:nowrap; }
+  pre { background:var(--ink); color:#F4EFE6; border-radius:12px; padding:14px 16px; overflow-x:auto; font-size:13.5px; line-height:1.5; margin:10px 0 0; }
+  code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.92em; }
+  p code, li code, td code { background:#F1E9DB; border-radius:5px; padding:1px 5px; word-break:break-all; }
+  table { width:100%; border-collapse:collapse; background:var(--paper); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+  td { padding:14px 16px; border-top:1px solid var(--line); vertical-align:top; font-size:16px; }
+  tr:first-child td { border-top:0; }
+  td:first-child { font-weight:700; width:34%; }
+  a { color:var(--green-dark); }
+  footer { padding:32px 0 56px; border-top:1px solid var(--line); color:var(--soft); font-size:15px; }
+  @media (max-width:560px) { td:first-child { width:40%; } .btn { width:100%; text-align:center; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="mark">Guardadito</div>
+    <h1>A family vault with rules, on Solana.</h1>
+    <p class="lead">You send money home. Guardadito protects it. The son or daughter (the <strong>guardian</strong>) sets the rules; the parent (the <strong>protected</strong> person) spends within them. The guardian can never withdraw the money.</p>
+    <p class="lead"><strong>Nobody can take mom's money: not the scammer, not the son.</strong></p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/fernando-mendoza/guardadito/releases/tag/v0.1">Download the Android APK (v0.1)</a>
+      <a class="btn ghost" href="https://github.com/fernando-mendoza/guardadito">Source code</a>
+    </div>
+    <div class="note">Hackathon build. Solana <strong>devnet</strong> only. Do not use with real money.</div>
+  </header>
+
+  <section>
+    <h2>The rules the vault enforces</h2>
+    <div class="grid">
+      <div class="card"><h3>Daily cap</h3><p>The protected person can take out up to a set amount per day. Nothing more leaves the vault that day.</p></div>
+      <div class="card"><h3>Waiting period for new contacts</h3><p>A new contact waits 24 hours before it can be paid. The guardian sees it and can activate it sooner or cancel it. A scammer on the phone cannot rush it.</p></div>
+      <div class="card"><h3>Requests the guardian approves</h3><p>When more than the daily cap is needed, the protected person asks. It is only paid if the guardian approves it from their own phone.</p></div>
+      <div class="card"><h3>Freeze button</h3><p>If something looks wrong, the guardian freezes the vault. Nothing leaves until they unfreeze it, or until the freeze expires on its own.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><strong>Pair two phones.</strong> The protected person opens the app and shows a QR code. The guardian scans it.</li>
+      <li><strong>The guardian creates and funds the vault.</strong> They connect their own wallet with Mobile Wallet Adapter, sign, and deposit USDC.</li>
+      <li><strong>The protected person spends within the rules.</strong> Their key lives in the phone's secure storage, and every signature asks for a fingerprint or PIN. No seed phrase to write down.</li>
+    </ol>
+    <p>The app is in Spanish. It is made for families who receive remittances: big buttons, plain words, one decision per screen. In Mexico, <span class="es">"un guardadito"</span> is the money you keep aside, just in case.</p>
+  </section>
+
+  <section>
+    <h2>What it is built with</h2>
+    <table>
+      <tr><td>Solana program</td><td>Written with Anchor. It holds the USDC and enforces every rule on chain. Deployed on devnet: <a href="https://explorer.solana.com/address/8dfQbuBEjtueYsf7EFt89oQAR9HCWut6d5jYurGLPDwj?cluster=devnet"><code>8dfQbuBEjtueYsf7EFt89oQAR9HCWut6d5jYurGLPDwj</code></a></td></tr>
+      <tr><td>Mobile Wallet Adapter</td><td>The guardian connects and signs with their own wallet (Phantom or Solflare). The app builds and sends the transaction; the wallet only signs.</td></tr>
+      <tr><td>Phone hardware</td><td>Secure storage and fingerprint for the protected person's key. Camera for the pairing QR code.</td></tr>
+      <tr><td>App</td><td>Native Android app with Expo and React Native. No backend of its own: it talks to Solana directly.</td></tr>
+      <tr><td>Tests</td><td>98 automated tests for the program and the app's logic.</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Try connect and sign with one phone</h2>
+    <p>You need an Android phone with a Mobile Wallet Adapter wallet (Phantom or Solflare) set to <strong>devnet</strong>, holding at least 0.06 devnet SOL (<a href="https://faucet.solana.com">faucet.solana.com</a>).</p>
+    <ol class="steps">
+      <li>Download the APK from the <a href="https://github.com/fernando-mendoza/guardadito/releases/tag/v0.1">v0.1 release</a>, install it and open it.</li>
+      <li>Choose <span class="es">"Soy el que manda el dinero"</span> (I am the one who sends the money).</li>
+      <li>Tap <span class="es">"Conectar mi wallet"</span> and approve in your wallet. That is the connection.</li>
+      <li>On the scan screen, copy this sample pairing code and tap <span class="es">"Pegar código"</span>:
+        <pre><code>{"v":1,"t":"guardadito-pair","p":"77zkYm4yTBXkDUfejv7nGYDqhybmMJQFywEY4zGs7jSu","m":"77zkYm4yTBXkDUfejv7nGYDqhybmMJQFywEY4zGs7jSu","n":"Mama"}</code></pre>
+      </li>
+      <li>Tap <span class="es">"Crear bóveda"</span> and approve in your wallet. That is the signature: it creates the vault on devnet.</li>
+    </ol>
+    <p>The sample code uses an address nobody owns, so it is good for connecting and signing but nobody can withdraw from that vault. The full flow needs two phones.</p>
+  </section>
+
+  <footer>
+    <p>What has been tested on real phones, and what is still open, is written down in the repository: <a href="https://github.com/fernando-mendoza/guardadito/blob/main/docs/pruebas-en-telefono.md">docs/pruebas-en-telefono.md</a> (Spanish).</p>
+    <p>Guardadito · built for the Dev3pack Global Hackathon · <a href="https://github.com/fernando-mendoza/guardadito">github.com/fernando-mendoza/guardadito</a></p>
+  </footer>
+</div>
+</body>
+</html>
