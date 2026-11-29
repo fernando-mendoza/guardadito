@@ -70,15 +70,16 @@ export async function mwaAuthorize(): Promise<string> {
   return addressOf(auth);
 }
 
-// Hands over the transaction to sign. It is built BEFORE the session opens; this may only check it
-// and throw, never wait.
-type Ready = () => Transaction;
+// Hands over the transaction to sign. It is built BEFORE the session opens. This may check it and
+// throw, and may make the one bounded read of a newer blockhash (solana/freshBlockhash.ts): nothing
+// that waits on a timer or without a limit.
+type Ready = () => Transaction | Promise<Transaction>;
 type SessionState = { authorized: boolean; token?: string };
 
 // One wallet session: authorize (silently when `token` is still good), then sign.
 //
 // RULE: nothing in here waits on the network, on storage or on a timer. Only wallet calls, which
-// the library bounds (90 seconds each). The session used to read the blockhash after authorizing;
+// the library bounds (90 seconds each), plus the single bounded blockhash read that `ready` may do. The session used to read the blockhash after authorizing;
 // when the RPC rejected that read, the retry waited on a timer that does not run while the wallet
 // is in front, and the wallet stayed open with nothing to sign (docs/wallet-mwa.md).
 // `state` tells the caller how far the session got.
@@ -94,7 +95,7 @@ async function signSession(token: string | undefined, ready: Ready, expected: st
     const t1 = Date.now();
     log("mwa", `paso 2: la wallet autorizó a los ${t1 - t0} ms; pido la firma`);
     if (addressOf(auth) !== expected) throw new UserError("Tu wallet tiene otra cuenta activa. Cambia a la cuenta con la que te conectaste.");
-    const [signed] = await wallet.signTransactions({ transactions: [ready()] });
+    const [signed] = await wallet.signTransactions({ transactions: [await ready()] });
     log("mwa", `sesión: autorizar ${t1 - t0} ms, firmar ${Date.now() - t1} ms`);
     return signed;
   });

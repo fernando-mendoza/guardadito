@@ -135,6 +135,10 @@ En desarrollo, cada firma escribe cuánto tardó: `21:04:05 [tiempo] envío 420 
 
 La app está ajustada para caber en el RPC público con dos teléfonos en la misma red, pero con poco margen: cualquier otro programa de esa red que use el mismo RPC gasta del mismo límite. Para grabar el video o presentar, usar un RPC propio de devnet y cambiar `EXPO_PUBLIC_RPC_URL` y `EXPO_PUBLIC_WS_URL`. Con un RPC de límites más altos conviene subir los números de `rpc.ts`. Esas variables se compilan dentro de la app: cualquier clave que lleve la URL queda a la vista de quien abra el APK.
 
+**Escaneos en otro RPC (`EXPO_PUBLIC_SCAN_RPC_URL`, opcional).** Hay proveedores que no atienden `getProgramAccounts` en su plan gratuito (visto el 29-nov-2026: responde `400`, "not available on the Free tier"). Con esta variable los escaneos van a otro RPC, por ejemplo el público, y todo lo demás al de `EXPO_PUBLIC_RPC_URL`. Sin ella, todo va al mismo. Los escaneos son pocos (uno por lista, cada 60 segundos como mucho), pero el RPC público limita ese método a 10 cada 10 segundos por red y los rechazó varias veces en la prueba del 29-nov; la app los repite sola.
+
+**Un RPC propio no arregló la firma tardía.** Se probó el 29-nov: con la app fuera del RPC público, la wallet siguió tardando lo mismo en mostrar la hoja. La causa era otra (`wallet-mwa.md`, "Resuelto: la hoja para firmar llegaba tarde").
+
 ## Cómo ver los rechazos
 
 En un build de desarrollo, cada 429 escribe una línea en la consola del servidor de desarrollo:

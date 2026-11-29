@@ -16,7 +16,7 @@ import {
 import { devLog } from "@/src/utils/devLog";
 
 import { createKeyCache, MAX_ACCOUNTS_PER_CALL, requestIdsToRead } from "./discovery";
-import { connection, rpcBatch } from "./rpc";
+import { connection, rpcBatch, scanConnection } from "./rpc";
 
 // Scans (getProgramAccounts) only discover addresses; see discovery.ts. Between scans the accounts
 // are read by key. Contacts are rescanned more often because the other phone can add one.
@@ -85,7 +85,7 @@ export function createVaultReader(client: ProgramClient): VaultReader {
       // A missing account means the list is stale: fall through to a scan.
       if (infos.every((i) => i)) return Promise.all(known.map((k, i) => withBalance(k, decodeVault(new Uint8Array(infos[i]!.data)))));
     }
-    const accs = await connection().getProgramAccounts(programKey, {
+    const accs = await scanConnection().getProgramAccounts(programKey, {
       commitment: "confirmed",
       filters: [discFilter(ACCOUNT_DISCRIMINATORS.Vault), { memcmp: { offset, bytes: key } }],
     });
@@ -117,7 +117,7 @@ export function createVaultReader(client: ProgramClient): VaultReader {
         const infos = await getMany(known);
         return byLabel(known.flatMap((pda, i) => (infos[i] ? [toContact(pda, new Uint8Array(infos[i]!.data))] : [])));
       }
-      const accs = await connection().getProgramAccounts(programKey, {
+      const accs = await scanConnection().getProgramAccounts(programKey, {
         commitment: "confirmed",
         filters: [discFilter(ACCOUNT_DISCRIMINATORS.Contact), { memcmp: { offset: 8, bytes: vault } }],
       });

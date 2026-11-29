@@ -1,4 +1,4 @@
-import { PublicKey, Transaction, TransactionInstruction } from "@solana/web3.js";
+import { ComputeBudgetProgram, PublicKey, Transaction, TransactionInstruction } from "@solana/web3.js";
 import { Buffer } from "buffer";
 
 import { txProgress } from "@/src/application/txProgress";
@@ -16,12 +16,20 @@ export function toWeb3(ix: Instruction): TransactionInstruction {
   });
 }
 
+// Well above what any instruction of the program uses; the fee does not depend on it.
+const COMPUTE_UNIT_LIMIT = 400_000;
+
 // The only network read a transaction needs. `readAt` is when its blockhash was read: the
 // transaction stops being valid about a minute later (blockhashAge.ts).
 export async function prepareTx(feePayer: string, ixs: Instruction[]): Promise<{ tx: Transaction; readAt: number }> {
   const { blockhash, lastValidBlockHeight } = await connection().getLatestBlockhash("confirmed");
   const readAt = Date.now();
   const tx = new Transaction({ feePayer: new PublicKey(feePayer), blockhash, lastValidBlockHeight });
+  // The transaction states its own compute budget and priority fee (1 micro-lamport per unit: under
+  // one lamport in total). A wallet that finds none tries to estimate and add its own before it
+  // shows the sign sheet; with Phantom on devnet that estimate fails ("Couldn't fetch network fee")
+  // after a long wait (docs/wallet-mwa.md).
+  tx.add(ComputeBudgetProgram.setComputeUnitLimit({ units: COMPUTE_UNIT_LIMIT }), ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 1 }));
   ixs.forEach((ix) => tx.add(toWeb3(ix)));
   return { tx, readAt };
 }

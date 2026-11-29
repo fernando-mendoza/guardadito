@@ -4,6 +4,7 @@
 const raw = {
   rpcUrl: process.env.EXPO_PUBLIC_RPC_URL,
   wsUrl: process.env.EXPO_PUBLIC_WS_URL,
+  scanRpcUrl: process.env.EXPO_PUBLIC_SCAN_RPC_URL,
   programId: process.env.EXPO_PUBLIC_PROGRAM_ID,
   usdcMint: process.env.EXPO_PUBLIC_USDC_MINT,
   appUrl: process.env.EXPO_PUBLIC_APP_URL,
@@ -17,6 +18,9 @@ const missing = requiredKeys.filter((k) => !raw[k]);
 export const config = {
   rpcUrl: raw.rpcUrl ?? "",
   wsUrl: raw.wsUrl ?? "",
+  // Optional: where account scans (getProgramAccounts) go. Some providers do not serve that method
+  // on their free plan; scans are rare (docs/rpc.md), so they can stay on the public endpoint.
+  scanRpcUrl: raw.scanRpcUrl || raw.rpcUrl || "",
   programId: raw.programId ?? "",
   usdcMint: raw.usdcMint ?? "",
   appUrl: raw.appUrl ?? "",

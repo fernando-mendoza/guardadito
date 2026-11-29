@@ -3,7 +3,10 @@ import { UserError } from "@/src/domain/errors";
 
 import { txProgress } from "@/src/application/txProgress";
 
+import { devLog } from "@/src/utils/devLog";
+
 import { assertBlockhashFresh } from "../solana/blockhashAge";
+import { freshBlockhash } from "../solana/freshBlockhash";
 import { buildTx, prepareTx, sendSignedTx } from "../solana/tx";
 import { mwaAuthorize, mwaDeauthorize, mwaSign } from "./mwa";
 import { createTestWallet, loadTestWallet } from "./testWallet";
@@ -30,8 +33,19 @@ export function createGuardianSigner(mode: GuardianMode | null, current: string 
         txProgress.set("preparing");
         const { tx, readAt } = await prepareTx(current, instructions);
         txProgress.set("wallet");
-        const signed = await mwaSign(() => {
-          assertBlockhashFresh(readAt, Date.now());
+        const signed = await mwaSign(async () => {
+          // The wallet just authorized. A newer blockhash gives back the seconds spent connecting
+          // (freshBlockhash.ts). If that read fails, the transaction keeps the one it had, and then
+          // its age decides whether the wallet is asked to sign at all.
+          const t0 = Date.now();
+          const fresh = await freshBlockhash();
+          devLog("mwa", fresh ? `blockhash renovado en ${Date.now() - t0} ms (el anterior tenía ${t0 - readAt} ms)` : `no se pudo renovar el blockhash en ${Date.now() - t0} ms; sigue el anterior (${t0 - readAt} ms)`);
+          if (fresh) {
+            tx.recentBlockhash = fresh.blockhash;
+            tx.lastValidBlockHeight = fresh.lastValidBlockHeight;
+          } else {
+            assertBlockhashFresh(readAt, Date.now());
+          }
           return tx;
         }, current);
         return sendSignedTx(signed);

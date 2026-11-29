@@ -58,6 +58,16 @@ export function connection(): Connection {
   return conn;
 }
 
+let scanConn: Connection | null = null;
+
+// Connection for account scans (getProgramAccounts). The same one unless EXPO_PUBLIC_SCAN_RPC_URL
+// names another endpoint. Same queue, no websocket.
+export function scanConnection(): Connection {
+  if (config.scanRpcUrl === config.rpcUrl) return connection();
+  if (!scanConn) scanConn = new Connection(config.scanRpcUrl, { commitment: "confirmed", fetch: throttledFetch, disableRetryOnRateLimit: true });
+  return scanConn;
+}
+
 export type BatchAnswer<T> = { result: T } | { error: string };
 
 // Several calls in ONE HTTP request (a JSON-RPC batch). The endpoint counts the HTTP request once
