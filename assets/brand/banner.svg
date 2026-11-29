@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 500" width="1500" height="500">
+  <rect width="1500" height="500" fill="#FFF8EC"/>
+  <rect x="110" y="110" width="280" height="280" rx="64" fill="#1F8A5B"/>
+  <g transform="translate(110 110) scale(0.2734375)">
+    <path d="M512 176 L800 280 V522 C800 700 676 812 512 864 C348 812 224 700 224 522 V280 Z" fill="#FFF8EC"/>
+    <circle cx="512" cy="456" r="78" fill="#156642"/>
+    <path d="M474 500 H550 L582 676 H442 Z" fill="#156642"/>
+  </g>
+  <text x="450" y="262" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-weight="800" font-size="128" letter-spacing="-4" fill="#1A1918">Guardadito</text>
+  <text x="456" y="338" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-weight="500" font-size="45" fill="#156642">A family vault with rules, on Solana.</text>
+</svg>

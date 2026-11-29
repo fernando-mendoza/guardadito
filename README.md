@@ -1,6 +1,10 @@
+<p align="center"><img src="assets/brand/logo.png" alt="Logo de Guardadito" width="120"></p>
+
 # Guardadito
 
 Bóveda familiar con reglas, sobre Solana. Un hijo o hija (el **guardián**) protege el dinero que le manda a su mamá o papá (el **protegido**): tope diario, espera para contactos nuevos, solicitudes que el guardián aprueba y un botón para congelar. El guardián nunca puede retirar el dinero.
+
+<p align="center"><img src="assets/brand/banner.png" alt="Guardadito: a family vault with rules, on Solana" width="720"></p>
 
 > Estado: en construcción para un hackathon. Solo **devnet**. No usar con dinero real.
 
