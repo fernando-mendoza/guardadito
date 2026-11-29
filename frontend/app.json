@@ -18,7 +18,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#FFF8EC"
+        "backgroundColor": "#1F8A5B"
       },
       "package": "app.guardadito",
       "permissions": [
